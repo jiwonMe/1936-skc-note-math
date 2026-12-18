@@ -46,6 +46,62 @@ $ x = (-b plus.minus sqrt(b^2-4a c))/(2a) $
 
 설치 없이 프로젝트 루트에서 `typst compile --font-path dist example.typ dist/example.pdf`를 실행할 수 있다. 벡터 위의 화살표는 `arrow(a)`를 쓴다. `vec(a)`는 열벡터다.
 
+## MathJax와 KaTeX
+
+[두 엔진으로 조판한 벨 상태와 복사 가능한 HTML 예제](https://jiwonme.github.io/songijeong-math-font/web-math.html) · [웹폰트 다운로드](https://jiwonme.github.io/songijeong-math-font/assets/note.woff2)
+
+**LaTeX를 MathML로 변환하고 브라우저에서 손글씨로 조판합니다.** MathJax의 CHTML·SVG나 KaTeX의 기본 HTML에 `font-family`만 덮어쓰는 방식이 아닙니다. 브라우저의 MathML 지원에 따라 간격과 괄호 높이가 Typst와 다를 수 있습니다.
+
+`note.woff2`를 HTML 파일과 같은 폴더에 두고 아래 공통 설정에 **둘 중 한 엔진**의 코드를 이어 붙이세요. CDN 스크립트에는 인터넷 연결이 필요합니다. 로컬에서는 해당 폴더에서 `python3 -m http.server 8000`을 실행하고 `http://localhost:8000/`으로 접속하세요.
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  @font-face {
+    font-family: 'Songijeong Note Math';
+    src: url('./note.woff2') format('woff2');
+    font-display: swap;
+  }
+  .note math, .note math * { font-family: 'Songijeong Note Math', math; }
+</style>
+<div id="eq" class="note"></div>
+<script>
+  const tex = String.raw`\left|\Phi^+\right\rangle = \frac{\left|00\right\rangle + \left|11\right\rangle}{\sqrt{2}}`;
+</script>
+```
+
+### MathJax 4
+
+자동 조판을 끄고 `tex2mmlPromise()`가 반환한 MathML을 삽입합니다. 아래 예제는 직접 작성한 수식용입니다. 외부 입력을 받을 때는 허용할 매크로와 MathML 요소·속성을 제한하세요.
+
+```html
+<script>window.MathJax = { startup: { typeset: false } };</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-chtml.js"></script>
+<script>
+  MathJax.startup.promise.then(async () => {
+    const xml = await MathJax.tex2mmlPromise(tex, { display: true });
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    document.querySelector('#eq').replaceChildren(doc.documentElement);
+  });
+</script>
+```
+
+### KaTeX
+
+`output: 'mathml'`을 선택하면 KaTeX의 HTML용 CSS나 전용 폰트를 별도로 불러올 필요가 없습니다.
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js"></script>
+<script>
+  katex.render(tex, document.querySelector('#eq'), {
+    displayMode: true, output: 'mathml'
+  });
+</script>
+```
+
+본문 안에 넣을 때는 `<div>`를 `<span>`으로 바꾸고 MathJax는 `display: false`, KaTeX는 `displayMode: false`로 설정하세요. 웹폰트를 재배포할 때는 [원작과 변경 사항](NOTICE.md)을 표시해 주세요.
+
 ## 재현 및 검증
 
 Typst 0.15.1, Python 3.12, uv로 확인했다. `build.py`에 의존성 버전이 고정되어 있다.

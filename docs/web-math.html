@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MathJax와 KaTeX 사용법 · 손기정 수학 노트</title>
+  <script>try{const t=localStorage.getItem('note-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
+  <link rel="stylesheet" href="style.css">
+  <style id="font-css">
+    @font-face {
+      font-family: 'Songijeong Note Math';
+      src: url('./assets/note.woff2') format('woff2');
+      font-display: swap;
+    }
+    .note math, .note math * { font-family: 'Songijeong Note Math', math; }
+  </style>
+  <style>
+    .note { font-size: clamp(24px, 4vw, 42px); overflow-x: auto; padding: 24px 0; }
+    .note math { width: max-content; margin-inline: auto; }
+    .note:empty { display: none; }
+    main { padding-block: 36px 60px; max-width: 800px; }
+    h1 { font: 700 clamp(22px, 4vw, 34px)/1.4 sans-serif; transform: none; white-space: normal; }
+    h2 { margin: 40px 0 12px 4px; }
+    pre { padding: 18px; background: var(--soft); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+    .caption a { display: inline; margin: 0; }
+    p a { text-decoration: underline; text-underline-offset: 4px; }
+    .caption { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <a href="./#use" class="link">← 손기정 수학 노트</a>
+  <h1>MathJax와 KaTeX로 손글씨 수식 쓰기</h1>
+  <p>두 예제는 같은 벨 상태를 그립니다. 각 라이브러리가 LaTeX를 MathML로 변환하고, 브라우저가 손기정 수학 노트로 조판합니다. <a href="assets/note.woff2" download>웹폰트 다운로드</a></p>
+  <p class="caption">MathJax의 CHTML·SVG나 KaTeX의 기본 HTML 출력을 CSS로 바꾸는 방법이 아닙니다. 브라우저의 MathML 지원에 따라 기호 간격이나 괄호 높이가 달라질 수 있습니다.</p>
+  <p class="caption">아래 예제 중 하나를 HTML 파일로 저장하고 같은 폴더에 <code>note.woff2</code>를 놓으세요. 로컬 서버나 웹사이트에서 열면 됩니다.</p>
+  <h2><span>01</span>MathJax 4</h2>
+  <p>자동 조판을 끄고 <code>tex2mmlPromise()</code>의 결과를 문서에 넣습니다.</p>
+  <div class="note" id="mj"></div>
+  <pre><code id="mj-source"></code></pre>
+  <h2><span>02</span>KaTeX</h2>
+  <p><code>output: 'mathml'</code>로 지정합니다. 이 예제에는 KaTeX의 HTML용 CSS가 필요하지 않습니다.</p>
+  <div class="note" id="kt"></div>
+  <pre><code id="kt-source"></code></pre>
+  <p class="caption"><a href="https://github.com/jiwonMe/songijeong-math-font#mathjax와-katex">설정과 복사할 코드</a> · <a href="https://github.com/jiwonMe/songijeong-math-font/blob/main/docs/web-math.html">전체 HTML 소스</a></p>
+  <p class="caption">박지원 · 원작: 한국저작권위원회 <a href="https://github.com/jiwonMe/songijeong-math-font/blob/main/NOTICE.md">KCC 손기정체 및 변경 사항</a></p>
+</main>
+<script>
+  const tex = String.raw`\left|\Phi^+\right\rangle = \frac{\left|00\right\rangle + \left|11\right\rangle}{\sqrt{2}}`;
+</script>
+<script id="mj-config">
+  window.MathJax = { startup: { typeset: false } };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-chtml.js"></script>
+<script id="mj-example">
+async function renderMathJax(tex) {
+  await MathJax.startup.promise;
+  const xml = await MathJax.tex2mmlPromise(tex, { display: true });
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  document.querySelector('#mj').replaceChildren(doc.documentElement);
+}
+renderMathJax(tex).catch(() => {
+  document.querySelector('#mj').textContent = 'MathJax 로드 실패';
+});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js"></script>
+<script id="kt-example">
+try {
+  katex.render(tex, document.querySelector('#kt'), {
+    displayMode: true, output: 'mathml'
+  });
+} catch {
+  document.querySelector('#kt').textContent = 'KaTeX 로드 실패';
+}
+</script>
+<script>
+  for (const id of ['mj', 'kt']) {
+    const example = document.getElementById(id + '-example');
+    const config = id === 'mj' ? document.getElementById('mj-config').outerHTML : '';
+    document.getElementById(id + '-source').textContent = [
+      '<!doctype html><meta charset="utf-8">',
+      document.getElementById('font-css').outerHTML.replace('./assets/note.woff2', './note.woff2'),
+      '<div class="note" id="' + id + '"></div>',
+      config, example.previousElementSibling.outerHTML,
+      '<script>', 'const tex = String.raw`' + tex + '`;', example.textContent.trim(), '<' + '/script>'
+    ].filter(Boolean).join('\n');
+  }
+</script>
+</body>
+</html>
