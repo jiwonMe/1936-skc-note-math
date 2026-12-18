@@ -1,5 +1,5 @@
 // Same rows at fixed baselines for all rounds, including the source font.
-#let face = sys.inputs.at("face", default: "Songijeong Note Math")
+#let face = sys.inputs.at("face", default: "1936 SKC Note Math")
 #set page(width: 600pt, height: auto, margin: 14pt)
 #set text(font: face, size: 20pt, fill: rgb("1c293d"), lang: "ko")
 #show math.equation: set text(font: face)

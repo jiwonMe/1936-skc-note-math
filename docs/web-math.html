@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MathJax와 KaTeX 사용법 · 손기정 수학 노트</title>
+  <title>MathJax와 KaTeX 사용법 · 1936 SKC Note Math</title>
   <script>try{const t=localStorage.getItem('note-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
   <link rel="stylesheet" href="style.css">
   <style id="font-css">
     @font-face {
-      font-family: 'Songijeong Note Math';
+      font-family: '1936 SKC Note Math';
       src: url('./assets/note.woff2') format('woff2');
       font-display: swap;
     }
-    .note math, .note math * { font-family: 'Songijeong Note Math', math; }
+    .note math, .note math * { font-family: '1936 SKC Note Math', math; }
   </style>
   <style>
     .note { font-size: clamp(24px, 4vw, 42px); overflow-x: auto; padding: 24px 0; }
@@ -29,9 +29,9 @@
 </head>
 <body>
 <main class="wrap">
-  <a href="./#use" class="link">← 손기정 수학 노트</a>
+  <a href="./#use" class="link">← 1936 SKC Note Math</a>
   <h1>MathJax와 KaTeX로 손글씨 수식 쓰기</h1>
-  <p>두 예제는 같은 벨 상태를 그립니다. 각 라이브러리가 LaTeX를 MathML로 변환하고, 브라우저가 손기정 수학 노트로 조판합니다. <a href="assets/note.woff2" download>웹폰트 다운로드</a></p>
+  <p>두 예제는 같은 벨 상태를 그립니다. 각 라이브러리가 LaTeX를 MathML로 변환하고, 브라우저가 1936 SKC Note Math로 조판합니다. <a href="assets/note.woff2" download>웹폰트 다운로드</a></p>
   <p class="caption">MathJax의 CHTML·SVG나 KaTeX의 기본 HTML 출력을 CSS로 바꾸는 방법이 아닙니다. 브라우저의 MathML 지원에 따라 기호 간격이나 괄호 높이가 달라질 수 있습니다.</p>
   <p class="caption">아래 예제 중 하나를 HTML 파일로 저장하고 같은 폴더에 <code>note.woff2</code>를 놓으세요. 로컬 서버나 웹사이트에서 열면 됩니다.</p>
   <h2><span>01</span>MathJax 4</h2>

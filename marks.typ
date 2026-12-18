@@ -1,4 +1,4 @@
-#let face = sys.inputs.at("face", default: "Songijeong Note Math")
+#let face = sys.inputs.at("face", default: "1936 SKC Note Math")
 #set page(width: 600pt, height: auto, margin: 18pt)
 #set text(font: face, size: 22pt, fill: rgb("1c293d"), lang: "ko")
 #show math.equation: set text(font: face)

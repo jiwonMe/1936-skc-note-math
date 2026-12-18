@@ -1,7 +1,7 @@
 // Web specimens: compile with --font-path dist and a numbered SVG output.
 #set page(width: auto, height: auto, margin: 2pt, fill: none)
-#set text(font: "Songijeong Note Math", size: 42pt)
-#show math.equation: set text(font: "Songijeong Note Math")
+#set text(font: "1936 SKC Note Math", size: 42pt)
+#show math.equation: set text(font: "1936 SKC Note Math")
 $ x = (-b plus.minus sqrt(b^2 - 4a c))/(2a) $
 #pagebreak()
 $ sum_(k=1)^n k^2 = (n(n+1)(2n+1))/6 $

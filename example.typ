@@ -1,5 +1,5 @@
 // typst compile --font-path dist example.typ dist/example.pdf
-#let face = sys.inputs.at("face", default: "Songijeong Note Math")
+#let face = sys.inputs.at("face", default: "1936 SKC Note Math")
 #let navy = rgb("1f3249")
 #let blue = rgb("1b61a3")
 #let red = rgb("bb4a2f")
@@ -10,7 +10,7 @@
 #set page(width: 500pt, height: 688pt, fill: paper, margin: (x: 42pt, y: 39pt),
   background: rect(width: 100%, height: 100%, stroke: none, fill:
     tiling(size: (12pt, 12pt), circle(radius: 0.44pt, fill: rgb("c4d3dd")))),
-  footer: context text(size: 12pt, fill: blue)[손기정 수학 노트 #h(1fr) #counter(page).display("01") / 02],
+  footer: context text(size: 12pt, fill: blue)[1936 SKC Note Math #h(1fr) #counter(page).display("01") / 02],
   footer-descent: 44%)
 #set par(leading: 0.68em)
 #set block(spacing: 16pt)

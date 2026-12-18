@@ -1,14 +1,20 @@
-# 손기정 수학 노트 · Songijeong Note Math
+# 1936 SKC Note Math
 
-[![손기정 수학 노트 — 한글과 수식을 한 필체로 쓰는 손글씨 폰트](docs/assets/cover.png)](https://jiwonme.github.io/songijeong-math-font/)
+[![1936 SKC Note Math — 한글과 수식을 한 필체로 쓰는 손글씨 폰트](docs/assets/cover.png)](https://jiwonme.github.io/songijeong-math-font/)
 
-**[소개 페이지에서 직접 써보기](https://jiwonme.github.io/songijeong-math-font/)** · **[최신 TTF 다운로드](https://github.com/jiwonMe/songijeong-math-font/releases/latest/download/SongijeongNoteMath-Regular.ttf)** · **[폰트와 예제 ZIP](https://github.com/jiwonMe/songijeong-math-font/releases/latest/download/SongijeongNoteMath.zip)** · [릴리스 기록](https://github.com/jiwonMe/songijeong-math-font/releases)
+**[소개 페이지에서 직접 써보기](https://jiwonme.github.io/songijeong-math-font/)** · **[최신 TTF 다운로드](https://github.com/jiwonMe/songijeong-math-font/releases/latest/download/1936SKCNoteMath-Regular.ttf)** · **[폰트와 예제 ZIP](https://github.com/jiwonMe/songijeong-math-font/releases/latest/download/1936SKCNoteMath.zip)** · [릴리스 기록](https://github.com/jiwonMe/songijeong-math-font/releases)
 
 한글 설명과 분수, 근호, 적분 기호가 한 사람이 쓴 풀이처럼 어울리도록 만든 손글씨 폰트입니다. 데스크톱에서는 TTF를 설치하고, Typst 웹에서는 프로젝트에 TTF를 올려 사용하세요.
 
 **제작자: 박지원([park@jiwon.me](mailto:park@jiwon.me))**
 
-## v1.018 · 양자역학
+## v1.019 · 1936 SKC Note Math
+
+1936은 손기정 선수가 베를린 올림픽 마라톤에서 금메달을 딴 해입니다. 이를 기념해 서체 이름을 **1936 SKC Note Math**로 바꿨습니다. 글리프와 수식 조판은 v1.018과 같습니다.
+
+기존 문서에서는 새 폰트를 설치한 뒤 Typst와 CSS의 폰트 이름을 `Songijeong Note Math`에서 `1936 SKC Note Math`로 바꾸세요. 이전 폰트는 [v1.018](https://github.com/jiwonMe/songijeong-math-font/releases/tag/v1.018)에서 받을 수 있습니다.
+
+## 양자역학
 
 [양자역학 노트 3쪽](dist/quantum.pdf) · [Typst 원고](quantum.typ) · [브라·켓 함수](dirac.typ) · [조판 검수지](dist/quantum-proof.pdf)
 
@@ -18,8 +24,8 @@ ZIP을 풀고 같은 폴더의 `dirac.typ`를 불러오세요. 함수 한 개 �
 
 ```typst
 #import "dirac.typ": *
-#set text(font: "Songijeong Note Math", lang: "ko")
-#show math.equation: set text(font: "Songijeong Note Math")
+#set text(font: "1936 SKC Note Math", lang: "ko")
+#show math.equation: set text(font: "1936 SKC Note Math")
 $ bra(psi) quad ket(phi) quad inner(phi,psi) $
 $ element(psi,H,psi) quad outer(0,1) quad ket(↑) ⊗ ket(↓) $
 ```
@@ -30,15 +36,15 @@ $ element(psi,H,psi) quad outer(0,1) quad ket(↑) ⊗ ket(↓) $
 
 `draft-composite-songijeong-math.ttf`에서 파생한 한국어 손글씨 수식 폰트. 원본의 한글 11,172자 윤곽과 가로 메트릭은 그대로 유지했다. 글리프 윤곽은 `glyf`, 문자 연결은 `cmap`, 크기별 변형·앵커·간격은 OpenType `MATH`에서 수정했다.
 
-- [최종 폰트](dist/SongijeongNoteMath-Regular.ttf) · [두 근 사이의 넓이 — 2쪽 풀이](dist/example.pdf) · [Typst 소스](example.typ)
+- [최종 폰트](dist/1936SKCNoteMath-Regular.ttf) · [두 근 사이의 넓이 — 2쪽 풀이](dist/example.pdf) · [Typst 소스](example.typ)
 - [기본 검수지](dist/proof.pdf) · [악센트·그리스 문자·집합·행렬](dist/marks.pdf)
 - [왼쪽 원본 / 오른쪽 수정본](dist/comparison.png) · [회차별 144 ppi 이미지](rounds/)
 
 ## Typst 사용
 
 ```typst
-#set text(font: "Songijeong Note Math", lang: "ko", size: 17pt)
-#show math.equation: set text(font: "Songijeong Note Math")
+#set text(font: "1936 SKC Note Math", lang: "ko", size: 17pt)
+#show math.equation: set text(font: "1936 SKC Note Math")
 
 이차방정식 $a x^2+b x+c=0$의 해는 다음과 같다. $(a != 0)$
 $ x = (-b plus.minus sqrt(b^2-4a c))/(2a) $
@@ -59,11 +65,11 @@ $ x = (-b plus.minus sqrt(b^2-4a c))/(2a) $
 <meta charset="utf-8">
 <style>
   @font-face {
-    font-family: 'Songijeong Note Math';
+    font-family: '1936 SKC Note Math';
     src: url('./note.woff2') format('woff2');
     font-display: swap;
   }
-  .note math, .note math * { font-family: 'Songijeong Note Math', math; }
+  .note math, .note math * { font-family: '1936 SKC Note Math', math; }
 </style>
 <div id="eq" class="note"></div>
 <script>

@@ -1,7 +1,7 @@
 #import "dirac.typ": *
 #set page(width: 560pt, height: auto, margin: 18pt)
-#set text(font: "Songijeong Note Math", size: 23pt)
-#show math.equation: set text(font: "Songijeong Note Math")
+#set text(font: "1936 SKC Note Math", size: 23pt)
+#show math.equation: set text(font: "1936 SKC Note Math")
 #set block(spacing: 14pt)
 $ bra(psi) quad ket(phi) quad inner(phi,psi) quad element(psi, hat(H), psi) quad outer(0,1) $
 $ inner(psi_1, psi_2) quad ket(1/2) quad inner(0, a/b) quad element(1/2, J_z, 1/2) $

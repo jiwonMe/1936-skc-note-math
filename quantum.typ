@@ -1,6 +1,6 @@
 // typst compile --font-path dist quantum.typ dist/quantum.pdf
 #import "dirac.typ": *
-#let face = "Songijeong Note Math"
+#let face = "1936 SKC Note Math"
 #let red = rgb("bf3328")
 #let source = "https://arxiv.org/abs/quant-ph/9708022v2"
 #set document(title: "양자역학 노트 | 상태 벡터에서 양자 순간이동까지", author: "박지원")

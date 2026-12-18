@@ -18,8 +18,9 @@ from fontTools.svgLib.path import parse_path
 from fontTools.ttLib import TTFont
 
 SOURCE = Path('draft-composite-songijeong-math.ttf')
-TARGET = Path('dist/SongijeongNoteMath-Regular.ttf')
-FAMILY = 'Songijeong Note Math'
+TARGET = Path('dist/1936SKCNoteMath-Regular.ttf')
+FAMILY = '1936 SKC Note Math'
+VERSION = '1.019'  # Naming release; glyphs are unchanged from design round 18.
 
 
 def stroke(d, weight=56):
@@ -456,8 +457,8 @@ class Design:
                        topAccentAttachments=self.accent, extendedShapes=self.extended,
                        mathKerns=self.kerns, minConnectorOverlap=40, vertGlyphVariants=self.vert,
                        horizGlyphVariants=self.horiz)
-        version = f'1.{stage:03}'
-        postscript = 'SongijeongNoteMath-Regular'
+        version = VERSION if stage == 18 else f'1.{stage:03}'
+        postscript = TARGET.stem
         names = {1: FAMILY, 3: f'{version};{postscript}', 4: FAMILY+' Regular',
                  5: 'Version '+version, 6: postscript, 16: FAMILY}
         for record in f['name'].names:
@@ -478,6 +479,9 @@ def compile_typst(source, output, stage):
 
 def validate():
     source, result = TTFont(SOURCE), TTFont(TARGET, checkChecksums=2)
+    assert result['name'].getBestFamilyName() == FAMILY
+    assert result['name'].getDebugName(6) == TARGET.stem
+    assert result['name'].getDebugName(5) == 'Version ' + VERSION
     before, after = source.getBestCmap(), result.getBestCmap()
     assert before.keys() <= after.keys()
     for cp in range(0xac00, 0xd7a4):
