@@ -22,7 +22,8 @@ const buttons = document.querySelectorAll('[data-text]');
 const texts = [sample.defaultValue, `단위원 위의 점 P와 각 θ 사이의 관계
 P = (cos θ, sin θ)     sin² θ + cos² θ = 1`, `수학은 패턴을 발견하는 즐거움이다.
 Mathematics is the joy of finding patterns.`, `α β γ δ ε θ λ μ π ρ σ φ ψ ω   ∂ ∇ ∑ ∏ ∫ ∬ ∞
-ℕ ⊂ ℤ ⊂ ℚ ⊂ ℝ ⊂ ℂ    ∅ ∈ ∉ ∩ ∪ ≠ ≤ ≥ ± × ÷`];
+ℕ ⊂ ℤ ⊂ ℚ ⊂ ℝ ⊂ ℂ    ∅ ∈ ∉ ∩ ∪ ≠ ≤ ≥ ± × ÷`, `대기 화학 : CH₄ + H₂O ⇌ CO + 3H₂
+이온과 수화물 : NH₄⁺   SO₄²⁻   CuSO₄·5H₂O`];
 function layout() {
   document.querySelector('output').value = size.value + 'px';
   sample.style.fontSize = size.value + 'px';

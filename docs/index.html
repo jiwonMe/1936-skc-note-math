@@ -53,7 +53,7 @@
         </svg>
         <img class="sketch math-img gaussian" src="assets/math-3.svg" alt="">
       </div>
-      <a class="version" href="https://github.com/jiwonMe/songijeong-math-font/releases/latest">OpenType MATH <span>/</span> v1.019</a>
+      <a class="version" href="https://github.com/jiwonMe/songijeong-math-font/releases/latest">OpenType MATH <span>/</span> v1.020</a>
       <h1 id="name">1936 SKC <span class="marked">Note Math<svg class="star" viewBox="0 0 75 75" aria-hidden="true"><path d="M48 61 13 20Q41 26 69 23L6 53Q18 44 40 5L49 65"/></svg></span></h1>
       <p>한글과 수식을 <span class="under">한 필체로</span> 쓰는 손글씨 폰트</p>
       <div class="actions">
@@ -68,15 +68,21 @@
       <div class="toolbar" aria-label="수식 도구">
         <button data-insert="\frac{#@}{#?}" title="분수">분수</button><button data-insert="\sqrt{#@}">√ 근호</button><button data-insert="^{#?}">x² 지수</button><button data-insert="\sum_{#?}^{#?}#?">∑ 합</button><button data-insert="\int_{#?}^{#?}#?\,dx">∫ 적분</button>
         <button data-insert="\bra{#@}">⟨ 브라</button><button data-insert="\ket{#@}">켓 ⟩</button>
+        <button id="chem-mode" aria-pressed="false" aria-controls="chem-input">화학식</button>
         <button id="clear">지우기</button>
       </div>
       <math-field id="field" aria-label="수식 입력" placeholder="x^2+y^2" math-virtual-keyboard-policy="manual">x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}</math-field>
+      <input id="chem-input" type="text" hidden aria-label="화학 반응식" spellcheck="false" autocomplete="off" maxlength="500" placeholder="CH4 + H2O &lt;=&gt; CO + 3H2">
       <div class="preview-label">1936 SKC Note Math</div>
       <div id="result" aria-live="polite" aria-label="손글씨 수식 미리보기"></div>
     </div>
-    <div class="formula-footer"><div class="samples"><button data-latex="x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}" aria-pressed="true">근의 공식</button><button data-latex="\sum_{k=1}^n k^2=\frac{n(n+1)(2n+1)}{6}" aria-pressed="false">제곱합</button><button data-latex="\int_{-\infty}^{\infty}e^{-x^2}\,dx=\sqrt{\pi}" aria-pressed="false">적분</button><button data-latex="\braket{\psi|H|\psi}">기댓값</button><button data-latex="\ket{\Phi^{+}}=\frac{\ket{00}+\ket{11}}{\sqrt{2}}">벨 상태</button></div>
+    <div class="formula-footer"><div class="samples"><button data-latex="x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}" aria-pressed="true">근의 공식</button><button data-latex="\sum_{k=1}^n k^2=\frac{n(n+1)(2n+1)}{6}" aria-pressed="false">제곱합</button><button data-latex="\int_{-\infty}^{\infty}e^{-x^2}\,dx=\sqrt{\pi}" aria-pressed="false">적분</button><button data-latex="\braket{\psi|H|\psi}">기댓값</button><button data-latex="\ket{\Phi^{+}}=\frac{\ket{00}+\ket{11}}{\sqrt{2}}">벨 상태</button><button data-chem="CH4 + H2O &lt;=&gt; CO + 3H2" aria-pressed="false">화학 평형</button><button data-chem="NaCl(s) -&gt; Na+ (aq) + Cl- (aq)" aria-pressed="false">이온</button>
+      <button data-latex="\mathrm{softmax}\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V" aria-pressed="false">CS · 어텐션</button>
+      <button data-latex="p^\mu=mU^\mu,\quad \gamma=\frac{1}{\sqrt{1-v^2}}" aria-pressed="false">물리 · 상대론</button>
+      <button data-latex="D_L=\sqrt{\frac{L}{4\pi S}}" aria-pressed="false">천문 · 광도 거리</button></div>
       <button class="link" id="copy-latex"><svg class="icon"><use href="#copy"/></svg><span aria-live="polite">LaTeX 복사</span></button></div>
-    <p class="caption">위 칸에 수식을 입력하거나 LaTeX를 붙여 넣으세요. 아래는 브라우저의 MathML 미리보기로, Typst 조판과 간격이 다를 수 있습니다.</p>
+    <p class="caption" id="chem-hint" hidden>원자 수는 H2O, 전하는 SO4^2-, 평형은 &lt;=&gt;로 입력하세요. LaTeX로 복사하면 <code>\ce{…}</code>로 감쌉니다. <a href="assets/chemistry.pdf">화학 노트 PDF ↗</a></p>
+    <p class="caption" id="math-hint">위 칸에 수식을 입력하거나 LaTeX를 붙여 넣으세요. 아래는 브라우저의 MathML 미리보기로, Typst 조판과 간격이 다를 수 있습니다.</p>
   </section>
   <section class="wrap" id="try">
     <div class="row"><h2><span>02</span>직접 써보기</h2>
@@ -84,7 +90,7 @@
     </div>
     <div class="pad"><textarea id="sample" spellcheck="false" aria-label="손글씨 미리보기 문장" placeholder="여기에 나만의 문장을 써 보세요.">오늘의 수학 노트 : 이차함수의 꼭짓점 찾기
 f(x) = x² − 4x + 3 = (x − 2)² − 1</textarea></div>
-    <div class="samples" aria-label="예문 선택"><button data-text="0" aria-pressed="true">이차함수</button><button data-text="1" aria-pressed="false">삼각함수</button><button data-text="2" aria-pressed="false">한글과 영문</button><button data-text="3" aria-pressed="false">수학 기호</button></div>
+    <div class="samples" aria-label="예문 선택"><button data-text="0" aria-pressed="true">이차함수</button><button data-text="1" aria-pressed="false">삼각함수</button><button data-text="2" aria-pressed="false">한글과 영문</button><button data-text="3" aria-pressed="false">수학 기호</button><button data-text="4" aria-pressed="false">화학식</button></div>
   </section>
   <section class="wrap" id="math">
     <div class="row"><h2><span>03</span>수식 보기</h2><a class="link" href="assets/proof.pdf" target="_blank" rel="noopener">전체 수식 PDF <svg class="icon"><use href="#arrow"/></svg></a></div>
@@ -94,6 +100,8 @@ f(x) = x² − 4x + 3 = (x − 2)² − 1</textarea></div>
       <figure><figcaption>가우스 적분</figcaption><img class="math-img" src="assets/math-3.svg" alt="가우스 적분의 값은 루트 파이"></figure>
       <figure><figcaption>행렬과 벡터</figcaption><img class="math-img" src="assets/math-4.svg" alt="2차 정사각 행렬과 열벡터의 곱"></figure>
     </div>
+    <p class="caption"><a href="assets/science.pdf">CS·물리·천문 노트 PDF ↗</a> · <a href="assets/science-proof.pdf">과학 기호 검수지 ↗</a></p>
+    <p class="caption"><a href="assets/chemistry.pdf">화학 노트 PDF ↗</a> · <a href="assets/chemistry-proof.pdf">반응식·이온 검수지 ↗</a></p>
     <p class="caption"><a href="assets/quantum.pdf">양자역학 노트 PDF ↗</a> · <a href="assets/quantum-proof.pdf">브라·켓 검수지 ↗</a></p>
     <p class="caption">Typst로 조판한 실제 수식입니다. <a href="assets/marks.pdf" target="_blank" rel="noopener">그리스 문자와 악센트 보기 ↗</a></p>
   </section>

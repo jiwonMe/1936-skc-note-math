@@ -32,6 +32,13 @@ main>.wrap{padding-top:64px}.row{justify-content:space-between;gap:16px;margin-b
 @media(max-width:900px){nav{gap:20px}.bar{gap:30px}.paper{padding:95px 0}.sum{left:1%;bottom:12%}.curve{left:1%}.gaussian{top:12%;right:2%}.triangle{right:1%}.button{padding:0 18px}.gallery figure{padding:18px}figure img{width:95%;height:86px}}
 @media(max-width:740px){.wrap{width:90%}nav{display:none}.brand{font-size:17px;gap:8px}.brand img{width:32px;height:32px}.bar{height:62px;gap:12px}.tools{gap:10px}.tools>*{width:32px}.paper{padding:119px 0 102px;width:100%}.version{font-size:12px}h1{font-size:9vw;margin:22px 0}.paper p{font-size:clamp(15px,3.9vw,19px)}.curve{top:3%;left:6%;width:min(25%,136px)}.gaussian{width:31%;top:10%;right:5%}.sum{width:34%;bottom:7%;left:7%}.triangle{width:min(19%,95px);bottom:3%;right:10%}.actions{gap:10px;margin-top:32px}.button{font-size:14px;padding:0 15px;height:46px;gap:6px}.button .icon{width:17px}main>.wrap{padding-top:44px}h2{font-size:21px;gap:12px}h2 span{font-size:22px;width:30px}h2 span:after{inset:-5px -2px -4px}.row{margin-bottom:18px;gap:10px}.controls{gap:8px}.controls label{position:absolute;clip-path:inset(50%)}.controls input{width:18vw}.controls button{border:none;padding:6px}.controls .icon{width:17px}output{font-size:12px}.pad{padding:16px}.samples{gap:12px;margin-left:0}.samples button,.link{font-size:13px}.gallery{grid-template-columns:1fr}.gallery figure{border-right:none}.caption a{margin-left:0;display:block}.code button{top:10px}pre{padding:42px 16px 16px;font-size:13px}#use .actions{gap:16px}footer{margin-top:48px}footer p{font-size:13px}}
 @media(max-width:390px){.samples{gap:7px}.samples button{padding:0 2px}.controls{gap:4px}.button{padding-inline:10px}.brand{font-size:15px}.link{font-size:12px}.row h2{font-size:19px}}
+.editor [hidden]{display:none}
+#chem-input{width:100%;border:none;outline-offset:-3px;background:var(--paper);color:var(--ink);font:clamp(16px,2vw,23px)/1.5 monospace;padding:20px}
+#chem-mode[aria-pressed=true]{background:var(--yellow);color:#171717;border-radius:4px}
+#result .chem-error{font:16px/1.5 sans-serif;color:var(--red);margin:auto}
+#result math.chemical{font-size:.87em}#result .katex-display{margin:auto;flex:none}
+#formula .formula-footer .samples{flex:1 1 680px;gap:10px 16px}#formula .formula-footer{align-items:flex-start}
+#math .caption a{display:inline;margin:0}
 .editor{border:1px solid var(--edge);border-radius:10px;overflow:hidden}
 .toolbar,.formula-footer{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
 .toolbar{padding:10px 16px;background:var(--soft);border-bottom:1px solid var(--line);font-size:15px}

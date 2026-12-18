@@ -35,7 +35,62 @@ function presentation(node) {
   for (const child of node.childNodes) el.append(presentation(child));
   return el;
 }
+const chemInput = document.querySelector('#chem-input');
+const chemMode = document.querySelector('#chem-mode');
+const reactions = document.querySelectorAll('[data-chem]');
+const chemicalLatex = () => {
+  const value = chemInput.value.trim();
+  return value.startsWith('\\ce{') ? value : `\\ce{${value}}`;
+};
+
+// MathLive doesn't serialize its chemistry atoms. Let mhchem generate native
+// MathML only when needed, and ignore a stale load after switching modes.
+async function renderChemistry() {
+  const latex = chemicalLatex();
+  result.replaceChildren();
+  copy.disabled = !chemInput.value.trim();
+  reactions.forEach(b => b.setAttribute('aria-pressed', b.dataset.chem === chemInput.value));
+  if (copy.disabled) return;
+  try {
+    await import('./vendor/katex/contrib/mhchem.mjs');
+    const { default: katex } = await import('./vendor/katex/katex.mjs');
+    if (chemInput.hidden || latex !== chemicalLatex()) return;
+    katex.render(latex, result, {output: 'mathml', displayMode: true, trust: false, maxSize: 8, maxExpand: 1000});
+    result.querySelector('math').classList.add('chemical');
+  } catch {
+    if (chemInput.hidden || latex !== chemicalLatex()) return;
+    const message = document.createElement('span');
+    message.className = 'chem-error';
+    message.textContent = '화학식을 표시할 수 없습니다. 괄호와 전하 표기를 확인하세요.';
+    result.replaceChildren(message);
+    copy.disabled = true;
+  }
+}
+function switchMode(chem) {
+  field.hidden = chem;
+  chemInput.hidden = !chem;
+  document.querySelector('#math-hint').hidden = chem;
+  document.querySelector('#chem-hint').hidden = !chem;
+  chemMode.setAttribute('aria-pressed', chem);
+  chemMode.textContent = chem ? '수식으로 돌아가기' : '화학식';
+  document.querySelectorAll('[data-insert]').forEach(b => b.hidden = chem);
+  (chem ? examples : reactions).forEach(b => b.setAttribute('aria-pressed', false));
+}
+chemMode.onclick = () => {
+  const chem = chemInput.hidden;
+  switchMode(chem);
+  if (chem && !chemInput.value) chemInput.value = reactions[0].dataset.chem;
+  refresh();
+  (chem ? chemInput : field).focus();
+};
+chemInput.oninput = renderChemistry;
+for (const button of reactions) button.onclick = () => {
+  switchMode(true);
+  chemInput.value = button.dataset.chem;
+  renderChemistry();
+};
 function refresh() {
+  if (!chemInput.hidden) return renderChemistry();
   result.replaceChildren();
   copy.disabled = !field.value;
   examples.forEach(button => button.setAttribute('aria-pressed', button.dataset.latex === field.value));
@@ -55,6 +110,7 @@ function refresh() {
 field.addEventListener('input', refresh);
 field.addEventListener('mount', refresh);
 for (const button of examples) button.onclick = () => {
+  switchMode(false);
   field.value = button.dataset.latex;
   refresh();
 };
@@ -64,6 +120,11 @@ for (const button of document.querySelectorAll('[data-insert]')) button.onclick 
   refresh();
 };
 document.querySelector('#clear').onclick = () => {
+  if (!chemInput.hidden) {
+    chemInput.value = '';
+    chemInput.focus();
+    return renderChemistry();
+  }
   field.focus();
   field.executeCommand('selectAll');
   field.executeCommand('deleteBackward');
@@ -73,11 +134,12 @@ let timer;
 copy.onclick = async () => {
   const label = copy.querySelector('span');
   try {
-    await navigator.clipboard.writeText(field.value);
+    await navigator.clipboard.writeText(chemInput.hidden ? field.value : chemicalLatex());
     label.textContent = '복사 완료';
   } catch {
-    field.focus();
-    field.select();
+    const input = chemInput.hidden ? field : chemInput;
+    input.focus();
+    input.select();
     label.textContent = '직접 복사하세요';
   }
   clearTimeout(timer);

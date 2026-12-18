@@ -20,7 +20,7 @@ from fontTools.ttLib import TTFont
 SOURCE = Path('draft-composite-songijeong-math.ttf')
 TARGET = Path('dist/1936SKCNoteMath-Regular.ttf')
 FAMILY = '1936 SKC Note Math'
-VERSION = '1.019'  # Naming release; glyphs are unchanged from design round 18.
+VERSION = '1.020'
 
 
 def stroke(d, weight=56):
@@ -447,6 +447,71 @@ class Design:
         # Typst uses the math asterisk, not the ASCII star, for conjugates.
         self.symbol('∗', 540, stroke('M285 510 L251 60 M90 400 L449 173 M79 171 L460 399', 52))
 
+    def step19(self):
+        # Preserve the direction of the upper shaft: ⇆ and ⇌ are not synonyms.
+        def shaft(width, y, left=False, head='both', both_ends=False):
+            end = width-78
+            d = f'M78 {y-6} Q{width/2} {y+6} {end} {y}'
+            for sign, side in ((1, 'up'), (-1, 'down')):
+                if head in (side, 'both'):
+                    d += f' M{end-183} {y+sign*154} Q{end-102} {y+sign*64} {end} {y}'
+                if both_ends:
+                    d += f' M260 {y+sign*154} Q162 {y+sign*62} 78 {y-6}'
+            p = stroke(d, 51)
+            return p.transform(-1, 0, 0, 1, width, 0) if left else p
+
+        for char in '⇄⇆⇋⇌⇀⇁↼↽⟶⟵⟷':
+            names = []
+            for i, w in enumerate((1410, 1910, 2440, 3020, 3800, 4800)):
+                if char in '⇄⇆⇋⇌':
+                    left = char in '⇆⇋'
+                    full = char in '⇄⇆'
+                    parts = (shaft(w, 410, left, 'both' if full else 'up'),
+                             shaft(w, 160, not left, 'both' if full else 'down'))
+                else:
+                    side = 'up' if char in '⇀↼' else 'down' if char in '⇁↽' else 'both'
+                    parts = (shaft(w, 285, char in '↼↽⟵', side, char == '⟷'),)
+                if not i:
+                    name = base = self.symbol(char, w, *parts)
+                else:
+                    name = self.put(f'{base}.mh{i}', w, ink(*parts))
+                names.append((name, w))
+            self.horiz[base] = names
+
+        # Unicode plain-text formulae should match the scripted math figures.
+        for chars, rise in [('₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎', -158), ('⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾', 397)]:
+            for char, source in zip(chars, '0123456789+−=()'):
+                base = self.name(source)
+                glyph = deepcopy(self.glyf[base])
+                glyph.removeHinting()
+                glyph.coordinates.scale((.67, .67))
+                glyph.coordinates.translate((12, rise))
+                glyph.coordinates.toInt()
+                self.put(self.map_char(char), .67*self.metrics[base][0]+24, glyph)
+        self.symbol('•', 349, stroke('M170 275 L178 300', 137))
+        self.symbol('∙', 312, stroke('M150 277 L159 298', 97))
+        self.symbol('⦵', 743, stroke('M375 575 C-14 569 -30 -5 358 -5 C750 -5 770 575 375 575 Z M41 278 L698 292', 49))
+        self.symbol('∘', 420, stroke('M215 434 C17 434 14 138 204 138 C400 138 411 434 215 434 Z', 48))
+        self.symbol('∆', 690, stroke('M370 660 L53 10 Q318 23 638 14 Z', 55))
+
+        # Science notes: transpose, maps and entailment, probability, solar notation.
+        for char, width, path in [
+            ('⊤', 700, 'M66 584 Q314 598 636 589 M365 575 L338 15'),
+            ('⊢', 712, 'M105 611 L84 -26 M100 277 Q370 292 645 287'),
+            ('⊨', 712, 'M105 611 L84 -26 M103 383 L646 394 M96 166 L639 178'),
+            ('↦', 970, 'M82 481 L67 82 M79 278 Q491 295 902 285 M739 446 L902 285 L724 134'),
+            ('≔', 805, 'M132 406 l2 18 M129 144 l3 17 M296 388 L730 396 M290 175 L725 187'),
+            ('≃', 652, 'M67 353 C222 538 400 247 578 439 M68 156 L570 169'),
+            ('𝔼', 656, 'M601 666 L155 653 L69 6 L536 22 M252 651 L166 13 M119 325 L489 337'),
+            ('ℙ', 654, 'M62 0 L163 652 C744 785 742 303 116 301 M266 656 L169 5'),
+            ('𝒪', 773, 'M528 630 C158 803 -155 -9 268 8 C658 22 862 722 501 676 Q407 661 359 588'),
+            ('ℒ', 662, 'M88 349 C373 395 579 701 414 693 C253 686 257 123 58 17 C183 138 424 -100 595 85'),
+            ('ℱ', 710, 'M50 562 C128 728 448 587 666 675 M422 629 Q267 56 123 27 Q53 12 54 99 M139 308 L527 331'),
+        ]:
+            self.symbol(char, width, stroke(path, 55))
+        self.symbol('☉', 798, stroke('M422 626 C-21 640 -69 -53 382 -52 C842 -55 840 625 422 626 Z', 52),
+                    stroke('M396 275 L402 299', 103))
+
     def export(self, stage):
         f = self.font
         for n in range(1, stage+1):
@@ -457,7 +522,7 @@ class Design:
                        topAccentAttachments=self.accent, extendedShapes=self.extended,
                        mathKerns=self.kerns, minConnectorOverlap=40, vertGlyphVariants=self.vert,
                        horizGlyphVariants=self.horiz)
-        version = VERSION if stage == 18 else f'1.{stage:03}'
+        version = VERSION if stage == 19 else f'1.{stage:03}'
         postscript = TARGET.stem
         names = {1: FAMILY, 3: f'{version};{postscript}', 4: FAMILY+' Regular',
                  5: 'Version '+version, 6: postscript, 16: FAMILY}
@@ -490,6 +555,10 @@ def validate():
         assert source['hmtx'][g] == result['hmtx'][g], hex(cp)
     assert all(ord(ch) in after for ch in '∗ℏ†⊗⊕⨂⨁𝕀𝟙ℋϕ𝜙')
     m = result['MATH'].table
+    assert all(ord(ch) in after for ch in '₀₁₂₃₄₅₆₇₈₉₊₋⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻•∙⦵∘∆')
+    assert all(ord(ch) in after for ch in '⊤⊢⊨↦≔≃𝔼ℙ𝒪ℒℱ☉')
+    arrows = variants(m.MathVariants, 'Horiz')
+    assert all(len(arrows[after[ord(ch)]]) == 6 for ch in '⇄⇆⇋⇌⇀⇁↼↽⟶⟵⟷')
     fences = variants(m.MathVariants, 'Vert')
     assert len({tuple(h for _, h in fences[after[ord(ch)]]) for ch in '⟨⟩|∣‖∥'}) == 1
     info = m.MathGlyphInfo
@@ -537,11 +606,14 @@ def main():
     for stage in range(args.round+1) if args.all else [args.round]:
         if stage:
             Design().export(stage)
-        doc = 'quantum-proof.typ' if stage >= 15 else 'proof.typ'
+        doc = 'proof.typ'
+        if stage >= 15:
+            doc = 'chemistry-proof.typ' if stage >= 19 else 'quantum-proof.typ'
         compile_typst(doc, f'rounds/{stage:02}.png', stage)
     if args.round == last:
         validate()
-        for doc in ('example', 'proof', 'marks', 'quantum', 'quantum-proof'):
+        for doc in ('example', 'proof', 'marks', 'quantum', 'quantum-proof',
+                    'chemistry', 'chemistry-proof', 'science', 'science-proof'):
             compile_typst(f'{doc}.typ', f'dist/{doc}.pdf', last)
         compile_typst('example.typ', 'dist/example-{p}.png', last)
         if not args.all:

@@ -8,6 +8,31 @@
 
 **제작자: 박지원([park@jiwon.me](mailto:park@jiwon.me))**
 
+## v1.020 · 화학과 과학 수식
+
+[화학 노트 2쪽](dist/chemistry.pdf) · [CS·물리·천문 노트 3쪽](dist/science.pdf) · [반응식·이온 검수지](dist/chemistry-proof.pdf) · [과학 기호 검수지](dist/science-proof.pdf)
+
+[화학 원고](chemistry.typ)와 [과학 원고](science.typ)는 아래 논문의 식을 다시 조판하고, 직접 계산한 예제와 한국어 설명을 덧붙였습니다.
+
+| 분야 | 노트의 주제 | arXiv 원문의 식 번호 |
+|---|---|---|
+| 화학 | 외계행성 대기의 가역 반응 6개와 정규화한 평형 상수 | [Heng & Tsai](https://arxiv.org/abs/1603.05418v2) (1), (2)의 첫 두 상수 |
+| 컴퓨터과학 | 트랜스포머의 스케일 내적 어텐션 | [Vaswani et al.](https://arxiv.org/abs/1706.03762v7) (1) |
+| 물리학 | 특수상대론의 4원 속도와 4원 운동량 | [Carroll](https://arxiv.org/abs/gr-qc/9712019v1) (1.98)–(1.101) |
+| 천문학 | 광도 거리, 적색 편이, 거리 지수 | [Hogg](https://arxiv.org/abs/astro-ph/9905116v4) (20), (21), (25) |
+
+[웹 입력창](https://jiwonme.github.io/songijeong-math-font/#formula)에서 **화학식**을 선택하고 `CH4 + H2O <=> CO + 3H2` 또는 `SO4^2-`를 입력하세요. LaTeX 복사 결과는 mhchem의 `\ce{…}` 형식입니다. 이 모드는 KaTeX 0.19.1과 mhchem을 사용합니다. [MIT](docs/vendor/katex/LICENSE) · [Apache 2.0](docs/vendor/katex/contrib/LICENSE-2.0.txt)
+
+Typst에서는 [chem.typ](chem.typ)를 같은 폴더에 두고 분자나 이온 하나씩 입력합니다. 원자 수는 숫자, 전하는 `charge`, 상태는 `phase`로 구분합니다. 아래 함수는 조판용이며 반응식의 계수를 자동으로 맞추지는 않습니다.
+
+```typst
+#import "chem.typ": chem
+#set text(font: "1936 SKC Note Math", lang: "ko")
+#show math.equation: set text(font: "1936 SKC Note Math")
+$ chem("CH4") + chem("H2O") ⇌ chem("CO") + 3 chem("H2") $
+$ chem("NH4", charge: "+") quad chem("SO4", charge: "2-") quad chem("NaCl", phase: "aq") $
+```
+
 ## v1.019 · 1936 SKC Note Math
 
 1936은 손기정 선수가 베를린 올림픽 마라톤에서 금메달을 딴 해입니다. 이를 기념해 서체 이름을 **1936 SKC Note Math**로 바꿨습니다. 글리프와 수식 조판은 v1.018과 같습니다.
@@ -114,11 +139,11 @@ Typst 0.15.1, Python 3.12, uv로 확인했다. `build.py`에 의존성 버전이
 
 ```sh
 uv run build.py           # 최종 TTF, 예문 PDF 및 이미지, 검수지와 비교 이미지
-uv run build.py --all     # 00~14 기본 검수지, 15~18 양자역학 검수지 렌더링
+uv run build.py --all     # 00~14 기본, 15~18 양자역학, 19 화학 검수지 렌더링
 for f in dist/*.pdf; do pdffonts "$f"; done   # Poppler로 대체 폰트 확인
 ```
 
-`uv run build.py 7`처럼 특정 단계만 실행하면 7회차 TTF가 **같은 출력 경로**를 덮어쓴다. 최종본으로 돌아가려면 인수 없이 실행한다. 원본은 읽기 전용 입력이다. 원본 읽기 중 fontTools의 `Coverage is not sorted by glyph ids` 경고가 발생한다. 출력에서는 MATH의 커버리지와 대응 레코드를 함께 정렬하며, 다시 열어 정렬·변형 크기의 증가 순서·한글 보존을 검사한다. 별도의 시스템 글꼴을 사용하지 않고 컴파일한 다섯 PDF에서 이 폰트 하나만 확인했다.
+`uv run build.py 7`처럼 특정 단계만 실행하면 7회차 TTF가 **같은 출력 경로**를 덮어쓴다. 최종본으로 돌아가려면 인수 없이 실행한다. 원본은 읽기 전용 입력이다. 원본 읽기 중 fontTools의 `Coverage is not sorted by glyph ids` 경고가 발생한다. 출력에서는 MATH의 커버리지와 대응 레코드를 함께 정렬하며, 다시 열어 정렬·변형 크기의 증가 순서·한글 보존을 검사한다. 별도의 시스템 글꼴을 사용하지 않고 컴파일한 아홉 PDF에서 이 폰트 하나만 확인했다.
 
 ## 렌더링 기록
 
@@ -144,8 +169,9 @@ for f in dist/*.pdf; do pdffonts "$f"; done   # Poppler로 대체 폰트 확인
 | [16](rounds/16.png) | ℏ, †, 𝕀, 𝟙, ℋ, 그리스 변형 문자와 스핀 화살표 조정 |
 | [17](rounds/17.png) | ⊗, ⊕, ⊖와 대형 연산자 ⨂, ⨁ 추가 |
 | [18](rounds/18.png) | 복소켤레 표기에 쓰이는 수학용 별표 ∗ 추가 |
+| [19](rounds/19.png) | 화학 화살표 11종, 위·아래첨자와 과학 기호 추가 |
 
-최종 12,962 글리프, 신규 유니코드 43자. 수직 27종 319개, 수평 4종 36개의 변형 레코드(기본 크기 포함). 고정된 크기 목록을 사용하므로 대형 행렬이나 매우 긴 악센트는 최대 크기 이상으로 늘어나지 않는다. 예문 밖의 수학 기호는 대체 폰트가 필요할 수 있다.
+최종 13,061 글리프, 신규 유니코드 87자. 수직 27종 319개, 수평 15종 102개의 변형 레코드(기본 크기 포함). 고정된 크기 목록을 사용하므로 대형 행렬이나 매우 긴 악센트는 최대 크기 이상으로 늘어나지 않는다. 예문 밖의 수학 기호는 대체 폰트가 필요할 수 있다.
 
 원본 SHA-256: `5f878d0bd7a73984606f0bc88b1df9c043f368042cf4ab5d58f7b89e70516b12`. 원본의 저작권 및 상표 고지는 폰트에 남겨 두었다.
 
