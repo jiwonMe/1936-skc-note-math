@@ -374,6 +374,78 @@ class Design:
                 p = p.transform(-1, 0, 0, 1, 596, 0)
             self.symbol(char, 596, p)
 
+    def step15(self):
+        # Match ALL advances exactly, including the middle bar of a tall ket.
+        heights = (902, 1040, 1190, 1350, 1530, 1730, 1930, 2160, 2410, 2690,
+                   3000, 3360, 3780, 4250, 4800, 5450, 6200, 7000, 7900)
+        for char in '⟨⟩|∣‖∥':
+            def fence(h):
+                top, bottom = 285+(h-54)/2, 285-(h-54)/2
+                if char in '⟨⟩':
+                    w = min(625, 300+h//10)
+                    d = f'M{w-67} {top} Q{w//2} {top-h*.23} 68 285 L{w-89} {bottom}'
+                else:
+                    w = 402 if char in '‖∥' else 242
+                    d = f'M129 {top} Q118 284 111 {bottom}'
+                    if w == 402:
+                        d += f' M291 {top} Q282 294 273 {bottom}'
+                p = stroke(d, 54)
+                if char == '⟩':
+                    p = p.transform(-1, 0, 0, 1, w, 0)
+                return w, ink(p)
+            self.sizes(char, heights, fence)
+            base = self.name(char)
+            self.vert[base] = [(g, h) for (g, _), h in zip(self.vert[base], heights)]
+
+    def step16(self):
+        # Quantum constants, adjoints, spin labels and variant Greek forms.
+        paths = {
+            'ℏ': (535, 'M247 720 Q178 436 55 1 C207 341 386 499 425 369 C450 284 297 -35 472 42 M64 552 Q200 571 388 570'),
+            '†': (430, 'M235 687 Q218 328 190 -30 M48 452 Q186 471 386 462'),
+            '‡': (430, 'M235 687 Q218 328 190 -30 M48 478 Q186 496 386 487 M45 154 Q166 172 375 169'),
+            '𝕀': (492, 'M114 656 L452 670 M218 644 L137 30 M341 659 L263 30 M55 21 L386 30'),
+            '𝟙': (474, 'M62 490 L263 656 L173 40 M353 657 L274 42 M63 26 L391 35'),
+            'ℋ': (812, 'M50 494 C103 720 366 832 278 535 L100 5 M682 679 Q503 174 516 60 C530 -38 692 66 738 173 M151 317 Q349 362 694 347'),
+            'ϕ': (566, 'M323 720 Q265 322 210 -185 M329 432 C52 454 -54 1 235 1 C527 1 609 437 329 432 Z'),
+            'ϵ': (478, 'M436 408 C88 528 -96 -51 345 22 M112 218 L359 228'),
+            'ϑ': (564, 'M54 383 C124 -222 496 -26 478 441 C463 832 109 631 222 412 Q298 285 523 362'),
+            'ϱ': (557, 'M364 -195 C98 -257 34 63 165 316 C287 546 561 393 424 148 Q339 -15 129 50'),
+        }
+        for char, (w, d) in paths.items():
+            g = self.symbol(char, w, stroke(d, 54))
+            self.accent[g] = w//2+25
+        for regular, italic in zip('ϕϵϑϱ', '𝜙𝜖𝜗𝜚'):
+            w, d = paths[regular]
+            g = self.symbol(italic, w+44, stroke(d, 54).transform(1, 0, .095, 1, 7, 0))
+            self.accent[g] = w//2+64
+        for char in '↑↓':
+            p = stroke('M235 -80 Q250 284 253 664 M79 472 Q188 571 253 664 Q314 554 404 480', 55)
+            if char == '↓':
+                p = p.transform(-1, 0, 0, -1, 485, 570)
+            self.symbol(char, 485, p)
+
+    def step17(self):
+        # Re-stroke each circle at its target size, including display operators.
+        for char in '⊗⊕⊖⨂⨁':
+            def circled(h):
+                weight = 52 if h < 900 else 63
+                r = (h-weight)/2
+                ring = stroke('M0 1 C-.56 1 -1 .55 -1 0 C-1 -.59 -.54 -1 0 -1 '
+                              'C.58 -1 1 -.57 1 0 C1 .56 .57 1 0 1 Z', weight/r)
+                line = 'M-.69 -.69 L.69 .69 M-.69 .69 L.69 -.69' if char in '⊗⨂' else 'M-.98 0 L.98 0'
+                if char in '⊕⨁':
+                    line += ' M0 -.98 L0 .98'
+                bars = stroke(line, weight/r)
+                return h+120, ink(*(p.transform(r, 0, 0, r, h/2+60, 285) for p in (ring, bars)))
+            if char in '⨂⨁':
+                self.sizes(char, [780, 1000, 1190, 1490], circled)
+            else:
+                self.put(self.map_char(char), *circled(646))
+
+    def step18(self):
+        # Typst uses the math asterisk, not the ASCII star, for conjugates.
+        self.symbol('∗', 540, stroke('M285 510 L251 60 M90 400 L449 173 M79 171 L460 399', 52))
+
     def export(self, stage):
         f = self.font
         for n in range(1, stage+1):
@@ -412,7 +484,10 @@ def validate():
         g = before[cp]
         assert g == after[cp] and source['glyf'][g] == result['glyf'][g], hex(cp)
         assert source['hmtx'][g] == result['hmtx'][g], hex(cp)
+    assert all(ord(ch) in after for ch in '∗ℏ†⊗⊕⨂⨁𝕀𝟙ℋϕ𝜙')
     m = result['MATH'].table
+    fences = variants(m.MathVariants, 'Vert')
+    assert len({tuple(h for _, h in fences[after[ord(ch)]]) for ch in '⟨⟩|∣‖∥'}) == 1
     info = m.MathGlyphInfo
     for coverage in [info.MathItalicsCorrectionInfo.Coverage, info.MathTopAccentAttachment.TopAccentCoverage,
                      info.MathKernInfo.MathKernCoverage, info.ExtendedShapeCoverage,
@@ -431,9 +506,9 @@ def validate():
     print(f'{len(after)-len(before)} new characters; 11,172 Hangul syllables unchanged')
 
 
-def compare(last):
+def compare():
     # Compare the same example rows rather than resizing different paragraphs.
-    images = [Image.open(f'rounds/{n:02}.png').convert('RGB') for n in (0, last)]
+    images = [Image.open(path).convert('RGB') for path in ('rounds/00.png', 'dist/proof.png')]
     regions = [(344, 474), (495, 634), (634, 796), (1310, 1500)]
     canvas = Image.new('RGB', (1740, sum(b-a for a, b in regions)), 'white')
     for col, im in enumerate(images):
@@ -458,15 +533,17 @@ def main():
     for stage in range(args.round+1) if args.all else [args.round]:
         if stage:
             Design().export(stage)
-        compile_typst('proof.typ', f'rounds/{stage:02}.png', stage)
+        doc = 'quantum-proof.typ' if stage >= 15 else 'proof.typ'
+        compile_typst(doc, f'rounds/{stage:02}.png', stage)
     if args.round == last:
         validate()
-        for doc in ('example', 'proof', 'marks'):
+        for doc in ('example', 'proof', 'marks', 'quantum', 'quantum-proof'):
             compile_typst(f'{doc}.typ', f'dist/{doc}.pdf', last)
         compile_typst('example.typ', 'dist/example-{p}.png', last)
         if not args.all:
             compile_typst('proof.typ', 'rounds/00.png', 0)
-        compare(last)
+        compile_typst('proof.typ', 'dist/proof.png', last)
+        compare()
 
 
 if __name__ == '__main__':

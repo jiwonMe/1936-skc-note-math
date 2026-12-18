@@ -1,8 +1,16 @@
-import { MathfieldElement } from './vendor/mathlive/mathlive.min.mjs';
+import { MathfieldElement, convertLatexToMathMl } from './vendor/mathlive/mathlive.min.mjs';
 
 MathfieldElement.fontsDirectory = new URL('./vendor/mathlive/fonts/', import.meta.url).href;
 MathfieldElement.soundsDirectory = null;
 const field = document.querySelector('#field');
+// MathLive's stock mathinner macros produce empty MathML in 0.111.4.
+// Use scalable delimiters, leaving the original LaTeX intact for copying.
+field.macros = {
+  ...field.macros,
+  bra: { def: String.raw`\left\langle #1\right|`, args: 1, captureSelection: false },
+  ket: { def: String.raw`\left|#1\right\rangle`, args: 1, captureSelection: false },
+  braket: { def: String.raw`\left\langle #1\right\rangle`, args: 1, captureSelection: false },
+};
 const result = document.querySelector('#result');
 const examples = document.querySelectorAll('[data-latex]');
 const copy = document.querySelector('#copy-latex');
@@ -14,7 +22,13 @@ const attributes = new Set('mathvariant stretchy movablelimits largeop accent ac
 function presentation(node) {
   if (node.nodeType === Node.TEXT_NODE) return document.createTextNode(node.data);
   if (node.namespaceURI !== ns || !tags.has(node.localName)) return document.createTextNode('');
-  const el = document.createElementNS(ns, node.localName);
+  const separator = node.localName === 'mi' && node.textContent === '∣';
+  const el = document.createElementNS(ns, separator ? 'mo' : node.localName);
+  if (separator) {
+    el.setAttribute('stretchy', 'true');
+    el.setAttribute('lspace', '0.08em');
+    el.setAttribute('rspace', '0.08em');
+  }
   for (const attr of node.attributes) {
     if (attributes.has(attr.name)) el.setAttribute(attr.name, attr.value);
   }
@@ -26,7 +40,9 @@ function refresh() {
   copy.disabled = !field.value;
   examples.forEach(button => button.setAttribute('aria-pressed', button.dataset.latex === field.value));
   if (!field.value) return;
-  const xml = `<math xmlns="${ns}">${field.getValue('math-ml')}</math>`;
+  // The MathML serializer omits macro nodes. Expand them before conversion.
+  const markup = convertLatexToMathMl(field.getValue('latex-expanded'));
+  const xml = '<math xmlns="' + ns + '">' + markup + '</math>';
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   if (doc.documentElement.localName !== 'math') {
     result.textContent = '수식을 확인해 주세요.';

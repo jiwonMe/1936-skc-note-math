@@ -8,7 +8,25 @@
 
 **제작자: 박지원([park@jiwon.me](mailto:park@jiwon.me))**
 
-## v1.014
+## v1.018 · 양자역학
+
+[양자역학 노트 3쪽](dist/quantum.pdf) · [Typst 원고](quantum.typ) · [브라·켓 함수](dirac.typ) · [조판 검수지](dist/quantum-proof.pdf)
+
+Andrew Steane의 [Quantum computing, arXiv:quant-ph/9708022v2](https://arxiv.org/abs/quant-ph/9708022v2)에서 슈뢰딩거 방정식 (21), 항등·비트 반전·아다마르 게이트 (23), (24), (27), 양자 순간이동 (29), (30)을 골라 한국어로 풀이했습니다. (29), (30)은 원문에서 생략한 정규화 계수를 복원했습니다.
+
+ZIP을 풀고 같은 폴더의 `dirac.typ`를 불러오세요. 함수 한 개 안에서 꺾쇠와 가운데 막대가 함께 늘어납니다.
+
+```typst
+#import "dirac.typ": *
+#set text(font: "Songijeong Note Math", lang: "ko")
+#show math.equation: set text(font: "Songijeong Note Math")
+$ bra(psi) quad ket(phi) quad inner(phi,psi) $
+$ element(psi,H,psi) quad outer(0,1) quad ket(↑) ⊗ ket(↓) $
+```
+
+[웹 입력창](https://jiwonme.github.io/songijeong-math-font/#formula)에서는 `\bra{a}`, `\ket{b}`, `\braket{a|H|b}`를 사용하세요.
+
+## 서체와 검수지
 
 `draft-composite-songijeong-math.ttf`에서 파생한 한국어 손글씨 수식 폰트. 원본의 한글 11,172자 윤곽과 가로 메트릭은 그대로 유지했다. 글리프 윤곽은 `glyf`, 문자 연결은 `cmap`, 크기별 변형·앵커·간격은 OpenType `MATH`에서 수정했다.
 
@@ -34,11 +52,11 @@ Typst 0.15.1, Python 3.12, uv로 확인했다. `build.py`에 의존성 버전이
 
 ```sh
 uv run build.py           # 최종 TTF, 예문 PDF 및 이미지, 검수지와 비교 이미지
-uv run build.py --all     # 00부터 14까지 같은 검수지를 누적 단계별로 다시 렌더링
+uv run build.py --all     # 00~14 기본 검수지, 15~18 양자역학 검수지 렌더링
 for f in dist/*.pdf; do pdffonts "$f"; done   # Poppler로 대체 폰트 확인
 ```
 
-`uv run build.py 7`처럼 특정 단계만 실행하면 7회차 TTF가 **같은 출력 경로**를 덮어쓴다. 최종본으로 돌아가려면 인수 없이 실행한다. 원본은 읽기 전용 입력이다. 원본 읽기 중 fontTools의 `Coverage is not sorted by glyph ids` 경고가 발생한다. 출력에서는 MATH의 커버리지와 대응 레코드를 함께 정렬하며, 다시 열어 정렬·변형 크기의 증가 순서·한글 보존을 검사한다. 별도의 시스템 글꼴을 사용하지 않고 컴파일한 세 PDF에서 이 폰트 하나만 확인했다.
+`uv run build.py 7`처럼 특정 단계만 실행하면 7회차 TTF가 **같은 출력 경로**를 덮어쓴다. 최종본으로 돌아가려면 인수 없이 실행한다. 원본은 읽기 전용 입력이다. 원본 읽기 중 fontTools의 `Coverage is not sorted by glyph ids` 경고가 발생한다. 출력에서는 MATH의 커버리지와 대응 레코드를 함께 정렬하며, 다시 열어 정렬·변형 크기의 증가 순서·한글 보존을 검사한다. 별도의 시스템 글꼴을 사용하지 않고 컴파일한 다섯 PDF에서 이 폰트 하나만 확인했다.
 
 ## 렌더링 기록
 
@@ -60,8 +78,12 @@ for f in dist/*.pdf; do pdffonts "$f"; done   # Poppler로 대체 폰트 확인
 | [12](rounds/12.png) | 변수 𝑥와 ×를 구별하고 이탤릭 문자 여백 및 적분 하한 위치 재조정 |
 | [13](rounds/13.png) | 집합 기호에 섞인 대체 글꼴 제거, 다섯 수 체계의 이중 획 통일 |
 | [14](rounds/14.png) | 행렬 줄임표·천장·바닥·꺾쇠 추가, 본문 크기에서 ≤ ≥ 간격 조정 |
+| [15](rounds/15.png) | 꺾쇠·수직선·이중 수직선의 높이를 19단계로 통일하고 ∣ 추가 |
+| [16](rounds/16.png) | ℏ, †, 𝕀, 𝟙, ℋ, 그리스 변형 문자와 스핀 화살표 조정 |
+| [17](rounds/17.png) | ⊗, ⊕, ⊖와 대형 연산자 ⨂, ⨁ 추가 |
+| [18](rounds/18.png) | 복소켤레 표기에 쓰이는 수학용 별표 ∗ 추가 |
 
-최종 12,883 글리프, 신규 유니코드 24자. 수직 23종 255개, 수평 4종 36개의 변형 레코드(기본 크기 포함). 고정된 크기 목록을 사용하므로 대형 행렬이나 매우 긴 악센트는 최대 크기 이상으로 늘어나지 않는다. 예문 밖의 수학 기호는 대체 폰트가 필요할 수 있다.
+최종 12,962 글리프, 신규 유니코드 43자. 수직 27종 319개, 수평 4종 36개의 변형 레코드(기본 크기 포함). 고정된 크기 목록을 사용하므로 대형 행렬이나 매우 긴 악센트는 최대 크기 이상으로 늘어나지 않는다. 예문 밖의 수학 기호는 대체 폰트가 필요할 수 있다.
 
 원본 SHA-256: `5f878d0bd7a73984606f0bc88b1df9c043f368042cf4ab5d58f7b89e70516b12`. 원본의 저작권 및 상표 고지는 폰트에 남겨 두었다.
 
