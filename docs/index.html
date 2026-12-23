@@ -13,7 +13,9 @@
   <link rel="icon" href="assets/mark.svg">
   <link rel="preload" href="assets/note.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{const t=localStorage.getItem('note-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
+  <link rel="stylesheet" href="assets/note-math.css">
   <link rel="stylesheet" href="style.css">
+  <script defer src="assets/note-math.js"></script>
   <script defer src="main.js"></script>
   <script type="module" src="formula.js"></script>
 </head>
@@ -53,7 +55,7 @@
         </svg>
         <img class="sketch math-img gaussian" src="assets/math-3.svg" alt="">
       </div>
-      <a class="version" href="https://github.com/jiwonMe/songijeong-math-font/releases/latest">OpenType MATH <span>/</span> v1.020</a>
+      <a class="version" href="https://github.com/jiwonMe/songijeong-math-font/releases/latest">OpenType MATH <span>/</span> v1.024</a>
       <h1 id="name">1936 SKC <span class="marked">Note Math<svg class="star" viewBox="0 0 75 75" aria-hidden="true"><path d="M48 61 13 20Q41 26 69 23L6 53Q18 44 40 5L49 65"/></svg></span></h1>
       <p>한글과 수식을 <span class="under">한 필체로</span> 쓰는 손글씨 폰트</p>
       <div class="actions">
@@ -74,12 +76,15 @@
       <math-field id="field" aria-label="수식 입력" placeholder="x^2+y^2" math-virtual-keyboard-policy="manual">x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}</math-field>
       <input id="chem-input" type="text" hidden aria-label="화학 반응식" spellcheck="false" autocomplete="off" maxlength="500" placeholder="CH4 + H2O &lt;=&gt; CO + 3H2">
       <div class="preview-label">1936 SKC Note Math</div>
-      <div id="result" aria-live="polite" aria-label="손글씨 수식 미리보기"></div>
+      <div id="result" class="note" aria-live="polite" aria-label="손글씨 수식 미리보기"></div>
     </div>
     <div class="formula-footer"><div class="samples"><button data-latex="x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}" aria-pressed="true">근의 공식</button><button data-latex="\sum_{k=1}^n k^2=\frac{n(n+1)(2n+1)}{6}" aria-pressed="false">제곱합</button><button data-latex="\int_{-\infty}^{\infty}e^{-x^2}\,dx=\sqrt{\pi}" aria-pressed="false">적분</button><button data-latex="\braket{\psi|H|\psi}">기댓값</button><button data-latex="\ket{\Phi^{+}}=\frac{\ket{00}+\ket{11}}{\sqrt{2}}">벨 상태</button><button data-chem="CH4 + H2O &lt;=&gt; CO + 3H2" aria-pressed="false">화학 평형</button><button data-chem="NaCl(s) -&gt; Na+ (aq) + Cl- (aq)" aria-pressed="false">이온</button>
       <button data-latex="\mathrm{softmax}\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V" aria-pressed="false">CS · 어텐션</button>
       <button data-latex="p^\mu=mU^\mu,\quad \gamma=\frac{1}{\sqrt{1-v^2}}" aria-pressed="false">물리 · 상대론</button>
-      <button data-latex="D_L=\sqrt{\frac{L}{4\pi S}}" aria-pressed="false">천문 · 광도 거리</button></div>
+      <button data-latex="D_L=\sqrt{\frac{L}{4\pi S}}" aria-pressed="false">천문 · 광도 거리</button>
+      <button data-latex="\mathbf{F}=q(\mathbf{E}+\mathbf{v}\times\mathbf{B})" aria-pressed="false">굵은 벡터</button>
+      <button data-latex="\underbrace{1+2+\cdots+n}_{n(n+1)/2}" aria-pressed="false">묶음 괄호</button>
+      <button data-latex="A\subsetneq B\implies\overline{B}\subsetneq\overline{A}" aria-pressed="false">집합과 명제</button></div>
       <button class="link" id="copy-latex"><svg class="icon"><use href="#copy"/></svg><span aria-live="polite">LaTeX 복사</span></button></div>
     <p class="caption" id="chem-hint" hidden>원자 수는 H2O, 전하는 SO4^2-, 평형은 &lt;=&gt;로 입력하세요. LaTeX로 복사하면 <code>\ce{…}</code>로 감쌉니다. <a href="assets/chemistry.pdf">화학 노트 PDF ↗</a></p>
     <p class="caption" id="math-hint">위 칸에 수식을 입력하거나 LaTeX를 붙여 넣으세요. 아래는 브라우저의 MathML 미리보기로, Typst 조판과 간격이 다를 수 있습니다.</p>
@@ -100,6 +105,7 @@ f(x) = x² − 4x + 3 = (x − 2)² − 1</textarea></div>
       <figure><figcaption>가우스 적분</figcaption><img class="math-img" src="assets/math-3.svg" alt="가우스 적분의 값은 루트 파이"></figure>
       <figure><figcaption>행렬과 벡터</figcaption><img class="math-img" src="assets/math-4.svg" alt="2차 정사각 행렬과 열벡터의 곱"></figure>
     </div>
+    <p class="caption"><a href="assets/coverage-proof.pdf">추가한 기호와 문자 ↗</a> · <a href="assets/stretch-proof.pdf">늘어나는 괄호와 화살표 ↗</a> · <a href="assets/bold-proof.pdf">굵은 글씨와 프라임 ↗</a> · <a href="assets/texture-proof.pdf">첨자 굵기와 고정폭 숫자 ↗</a></p>
     <p class="caption"><a href="assets/science.pdf">CS·물리·천문 노트 PDF ↗</a> · <a href="assets/science-proof.pdf">과학 기호 검수지 ↗</a></p>
     <p class="caption"><a href="assets/chemistry.pdf">화학 노트 PDF ↗</a> · <a href="assets/chemistry-proof.pdf">반응식·이온 검수지 ↗</a></p>
     <p class="caption"><a href="assets/quantum.pdf">양자역학 노트 PDF ↗</a> · <a href="assets/quantum-proof.pdf">브라·켓 검수지 ↗</a></p>

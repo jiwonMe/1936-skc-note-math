@@ -1,4 +1,5 @@
 import { MathfieldElement, convertLatexToMathMl } from './vendor/mathlive/mathlive.min.mjs';
+import katex from './vendor/katex/katex.mjs';
 
 MathfieldElement.fontsDirectory = new URL('./vendor/mathlive/fonts/', import.meta.url).href;
 MathfieldElement.soundsDirectory = null;
@@ -53,10 +54,9 @@ async function renderChemistry() {
   if (copy.disabled) return;
   try {
     await import('./vendor/katex/contrib/mhchem.mjs');
-    const { default: katex } = await import('./vendor/katex/katex.mjs');
     if (chemInput.hidden || latex !== chemicalLatex()) return;
     katex.render(latex, result, {output: 'mathml', displayMode: true, trust: false, maxSize: 8, maxExpand: 1000});
-    result.querySelector('math').classList.add('chemical');
+    noteMath(result).querySelector('math').classList.add('chemical');
   } catch {
     if (chemInput.hidden || latex !== chemicalLatex()) return;
     const message = document.createElement('span');
@@ -95,8 +95,28 @@ function refresh() {
   copy.disabled = !field.value;
   examples.forEach(button => button.setAttribute('aria-pressed', button.dataset.latex === field.value));
   if (!field.value) return;
-  // The MathML serializer omits macro nodes. Expand them before conversion.
-  const markup = convertLatexToMathMl(field.getValue('latex-expanded'));
+  // MathLive's own serializer drops macros, braces, bars and arrow labels.
+  // Expand the macros and let KaTeX convert, keeping MathLive as a fallback.
+  const latex = field.getValue('latex-expanded');
+  try {
+    katex.render(latex, result, {output: 'mathml', displayMode: true, trust: false, strict: 'ignore', maxSize: 8, maxExpand: 1000, macros: {
+      '\\placeholder': '\\square', '\\differentialD': '\\mathrm{d}', '\\exponentialE': 'e', '\\imaginaryI': 'i',
+    }});
+    noteMath(result);
+    // The bars of a bra-ket grow with its brackets.
+    for (const bar of result.querySelectorAll('mrow:has(> mo[fence]) > :is(mi, mo, mord)')) {
+      if (!/^[|∣]$/.test(bar.textContent) || bar.hasAttribute('fence')) continue;
+      if (!/[⟨⟩]/.test(bar.parentElement.firstElementChild.textContent + bar.parentElement.lastElementChild.textContent)) continue;
+      const mo = document.createElementNS(ns, 'mo');
+      mo.textContent = '|';
+      for (const [k, v] of Object.entries({stretchy: 'true', symmetric: 'true', lspace: '0.08em', rspace: '0.08em'})) mo.setAttribute(k, v);
+      bar.replaceWith(mo);
+    }
+    return;
+  } catch {
+    result.replaceChildren();
+  }
+  const markup = convertLatexToMathMl(latex);
   const xml = '<math xmlns="' + ns + '">' + markup + '</math>';
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   if (doc.documentElement.localName !== 'math') {

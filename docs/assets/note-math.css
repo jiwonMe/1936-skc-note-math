@@ -1,0 +1,20 @@
+/* 1936 SKC Note Math for MathML. Keep note.woff2 in the same folder and wrap
+   formulas in an element with class="note". */
+@font-face {
+  font-family: '1936 SKC Note Math';
+  src: url('note.woff2') format('woff2');
+  font-display: swap;
+}
+/* ss01: a real backslash instead of ₩, and accents that stand on their own. */
+.note math { font-family: '1936 SKC Note Math', math; font-feature-settings: 'ss01'; }
+.note math * { font-family: inherit; }
+/* ssty: script letters with the same pen weight, and full-size primes. */
+.note :is(msub, msup, msubsup, mmultiscripts) > :not(:first-child),
+.note :is(munder, mover, munderover):not([accent='true'], [accentunder='true']) > :not(:first-child, [stretchy='true']),
+.note mfrac mfrac > *, .note math:not([display='block']) mfrac > * {
+  font-feature-settings: 'ss01', 'ssty' 1;
+}
+.note :is(msub, msup, msubsup) > :not(:first-child) :is(msub, msup, msubsup) > :not(:first-child),
+.note mroot > :last-child {
+  font-feature-settings: 'ss01', 'ssty' 2;
+}

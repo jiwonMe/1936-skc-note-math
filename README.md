@@ -8,6 +8,26 @@
 
 **제작자: 박지원([park@jiwon.me](mailto:park@jiwon.me))**
 
+## v1.024 · 정확성, 늘어나는 기호, 문자 범위, 질감
+
+v1.020을 점검해 찾은 문제를 네 단계로 고쳤습니다. 한글 11,172자와 라틴 문자 52자의 윤곽과 글자 폭은 원작 그대로입니다. 굵은 글씨와 첨자용 글자도 원작 윤곽의 펜 굵기만 조절해 만들었습니다.
+
+| 단계 | 달라진 점 | 검수지 |
+|---|---|---|
+| v1.021 정확성 | 보통체와 똑같던 굵은 글씨를 실제로 굵게, 프라임의 크기와 위치, 악센트 아래의 점 없는 i·j, ⊙와 ◉ 구별, 가늘어진 위·아래첨자 | [굵은 글씨와 프라임](dist/bold-proof.pdf) |
+| v1.022 늘어나는 기호 | 괄호·근호·화살표·윗줄을 필요한 길이만큼 연장, 묶음 괄호 ⏞ ⏟, 수식 안의 역슬래시(본문에서는 ₩ 모양) | [괄호와 화살표](dist/stretch-proof.pdf) |
+| v1.023 문자 범위 | 부정·순서·집합 관계, 큰 연산자, 겹선체와 필기체 대문자 전체, Schrödinger와 Poincaré 같은 악센트 문자 | [추가한 기호와 문자](dist/coverage-proof.pdf) |
+| v1.024 질감 | 첨자 전용 글리프로 굵기 보정, 고정폭 숫자, 세운 함수 이름, 글자마다 달랐던 힌팅 제거 | [첨자와 숫자](dist/texture-proof.pdf) |
+
+Typst의 기본 수학 기호 290개 중 이 폰트로 쓸 수 있는 것이 164개에서 232개로 늘었습니다. 고정폭 숫자와 세운 함수 이름은 필요할 때 켭니다.
+
+```typst
+#show math.equation: set text(font: "1936 SKC Note Math", stylistic-set: 2) // sin, log, max를 세워 쓰기
+#text(number-width: "tabular")[1,111.5] // 표에서 숫자 폭 맞추기
+```
+
+프락투어·산세리프·고정폭 수학 알파벳과 필기체 소문자는 아직 없습니다. Word, LaTeX, Windows 화면에서는 확인하지 못했습니다.
+
 ## v1.020 · 화학과 과학 수식
 
 [화학 노트 2쪽](dist/chemistry.pdf) · [CS·물리·천문 노트 3쪽](dist/science.pdf) · [반응식·이온 검수지](dist/chemistry-proof.pdf) · [과학 기호 검수지](dist/science-proof.pdf)
@@ -79,28 +99,25 @@ $ x = (-b plus.minus sqrt(b^2-4a c))/(2a) $
 
 ## MathJax와 KaTeX
 
-[두 엔진으로 조판한 벨 상태와 복사 가능한 HTML 예제](https://jiwonme.github.io/songijeong-math-font/web-math.html) · [웹폰트 다운로드](https://jiwonme.github.io/songijeong-math-font/assets/note.woff2)
+[두 엔진으로 조판한 수식과 복사 가능한 HTML 예제](https://jiwonme.github.io/songijeong-math-font/web-math.html) · [웹폰트 다운로드](https://jiwonme.github.io/songijeong-math-font/assets/note.woff2)
 
 **LaTeX를 MathML로 변환하고 브라우저에서 손글씨로 조판합니다.** MathJax의 CHTML·SVG나 KaTeX의 기본 HTML에 `font-family`만 덮어쓰는 방식이 아닙니다. 브라우저의 MathML 지원에 따라 간격과 괄호 높이가 Typst와 다를 수 있습니다.
 
-`note.woff2`를 HTML 파일과 같은 폴더에 두고 아래 공통 설정에 **둘 중 한 엔진**의 코드를 이어 붙이세요. CDN 스크립트에는 인터넷 연결이 필요합니다. 로컬에서는 해당 폴더에서 `python3 -m http.server 8000`을 실행하고 `http://localhost:8000/`으로 접속하세요.
+[note.woff2](https://jiwonme.github.io/songijeong-math-font/assets/note.woff2), [note-math.css](https://jiwonme.github.io/songijeong-math-font/assets/note-math.css), [note-math.js](https://jiwonme.github.io/songijeong-math-font/assets/note-math.js)를 HTML 파일과 같은 폴더에 두세요. 아래 공통 설정에 **둘 중 한 엔진**의 코드를 이어 붙이면 됩니다. CDN 스크립트에는 인터넷 연결이 필요합니다. 로컬에서는 해당 폴더에서 `python3 -m http.server 8000`을 실행하고 `http://localhost:8000/`으로 접속하세요.
 
 ```html
 <!doctype html>
 <meta charset="utf-8">
-<style>
-  @font-face {
-    font-family: '1936 SKC Note Math';
-    src: url('./note.woff2') format('woff2');
-    font-display: swap;
-  }
-  .note math, .note math * { font-family: '1936 SKC Note Math', math; }
-</style>
+<link rel="stylesheet" href="note-math.css">
+<script src="note-math.js"></script>
 <div id="eq" class="note"></div>
 <script>
-  const tex = String.raw`\left|\Phi^+\right\rangle = \frac{\left|00\right\rangle + \left|11\right\rangle}{\sqrt{2}}`;
+  const tex = String.raw`\mathbf{F} = -\nabla V`;
+  const box = document.querySelector('#eq');
 </script>
 ```
+
+CSS는 첨자용 글리프(`ssty`)와 역슬래시(`ss01`)를 고릅니다. `noteMath()`는 `\mathbf`처럼 브라우저가 처리하지 않는 굵은 글씨를 실제 글자로 바꾸고, 화살표 위의 긴 설명이 잘리지 않게 합니다.
 
 ### MathJax 4
 
@@ -113,7 +130,8 @@ $ x = (-b plus.minus sqrt(b^2-4a c))/(2a) $
   MathJax.startup.promise.then(async () => {
     const xml = await MathJax.tex2mmlPromise(tex, { display: true });
     const doc = new DOMParser().parseFromString(xml, 'application/xml');
-    document.querySelector('#eq').replaceChildren(doc.documentElement);
+    box.replaceChildren(doc.documentElement);
+    noteMath(box);
   });
 </script>
 ```
@@ -125,9 +143,8 @@ $ x = (-b plus.minus sqrt(b^2-4a c))/(2a) $
 ```html
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js"></script>
 <script>
-  katex.render(tex, document.querySelector('#eq'), {
-    displayMode: true, output: 'mathml'
-  });
+  katex.render(tex, box, { displayMode: true, output: 'mathml' });
+  noteMath(box);
 </script>
 ```
 
@@ -139,11 +156,11 @@ Typst 0.15.1, Python 3.12, uv로 확인했다. `build.py`에 의존성 버전이
 
 ```sh
 uv run build.py           # 최종 TTF, 예문 PDF 및 이미지, 검수지와 비교 이미지
-uv run build.py --all     # 00~14 기본, 15~18 양자역학, 19 화학 검수지 렌더링
+uv run build.py --all     # 00~23회차 검수지 렌더링
 for f in dist/*.pdf; do pdffonts "$f"; done   # Poppler로 대체 폰트 확인
 ```
 
-`uv run build.py 7`처럼 특정 단계만 실행하면 7회차 TTF가 **같은 출력 경로**를 덮어쓴다. 최종본으로 돌아가려면 인수 없이 실행한다. 원본은 읽기 전용 입력이다. 원본 읽기 중 fontTools의 `Coverage is not sorted by glyph ids` 경고가 발생한다. 출력에서는 MATH의 커버리지와 대응 레코드를 함께 정렬하며, 다시 열어 정렬·변형 크기의 증가 순서·한글 보존을 검사한다. 별도의 시스템 글꼴을 사용하지 않고 컴파일한 아홉 PDF에서 이 폰트 하나만 확인했다.
+`uv run build.py 7`처럼 특정 단계만 실행하면 7회차 TTF가 **같은 출력 경로**를 덮어쓴다. 최종본으로 돌아가려면 인수 없이 실행한다. 원본은 읽기 전용 입력이다. 원본 읽기 중 fontTools의 `Coverage is not sorted by glyph ids` 경고가 발생한다. 출력에서는 MATH의 커버리지와 대응 레코드를 함께 정렬하며, 다시 열어 정렬·변형 크기의 증가 순서·한글 보존을 검사한다. 별도의 시스템 글꼴을 사용하지 않고 컴파일한 열세 PDF에서 이 폰트 하나만 확인했다.
 
 ## 렌더링 기록
 
@@ -170,8 +187,12 @@ for f in dist/*.pdf; do pdffonts "$f"; done   # Poppler로 대체 폰트 확인
 | [17](rounds/17.png) | ⊗, ⊕, ⊖와 대형 연산자 ⨂, ⨁ 추가 |
 | [18](rounds/18.png) | 복소켤레 표기에 쓰이는 수학용 별표 ∗ 추가 |
 | [19](rounds/19.png) | 화학 화살표 11종, 위·아래첨자와 과학 기호 추가 |
+| [20](rounds/20.png) | 굵은 글씨·프라임·점 없는 i와 j·⊙, 위·아래첨자 굵기 교정 |
+| [21](rounds/21.png) | 괄호·근호·화살표·악센트를 이어 붙여 연장, 묶음 괄호와 역슬래시 추가 |
+| [22](rounds/22.png) | 관계 기호와 큰 연산자, 겹선체·필기체 대문자, 악센트 라틴 문자 추가 |
+| [23](rounds/23.png) | 첨자 전용 글리프, 고정폭 숫자, 세운 함수 이름, 힌팅 제거 |
 
-최종 13,061 글리프, 신규 유니코드 87자. 수직 27종 319개, 수평 15종 102개의 변형 레코드(기본 크기 포함). 고정된 크기 목록을 사용하므로 대형 행렬이나 매우 긴 악센트는 최대 크기 이상으로 늘어나지 않는다. 예문 밖의 수학 기호는 대체 폰트가 필요할 수 있다.
+최종 14,576 글리프, 신규 유니코드 568자. 수직 64종 693개, 수평 59종 243개의 변형 레코드와 이어 붙이는 규칙 89개가 있다(기본 크기와 첨자용 포함). `()[]{}|‖⌈⌉⌊⌋√`와 화살표, 윗줄, 묶음 괄호는 길이 제한 없이 늘어난다. 기울어지거나 굽은 획은 이어 붙이지 않아 꺾쇠는 7.9em, 모자와 물결은 6.4em, 사선은 4.8em이 최대다. ⟦⟧와 ⟪⟫도 7.3em까지만 있다. 여기에 없는 수학 기호는 대체 폰트가 필요하다.
 
 원본 SHA-256: `5f878d0bd7a73984606f0bc88b1df9c043f368042cf4ab5d58f7b89e70516b12`. 원본의 저작권 및 상표 고지는 폰트에 남겨 두었다.
 
