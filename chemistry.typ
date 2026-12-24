@@ -1,11 +1,11 @@
 // typst compile --font-path dist chemistry.typ dist/chemistry.pdf
 #import "chem.typ": chem
 #let face = "1936 SKC Note Math"
-#let red = rgb("bd3528")
-#let paper = rgb("fffef9")
+#let red = rgb("ff3600")
+#let paper = white
 #let source = "https://arxiv.org/abs/1603.05418v2"
 #set document(title: "화학 노트 | 외계행성 대기의 화학 평형", author: "박지원")
-#set text(font: face, lang: "ko", size: 16pt, fill: rgb("202020"))
+#set text(font: face, lang: "ko", size: 16pt, fill: luma(17))
 #show math.equation: set text(font: face)
 #set page(width: 490pt, height: 674pt, margin: (x: 38pt, top: 36pt, bottom: 54pt),
   fill: paper, footer: context text(size: 12pt)[
@@ -14,15 +14,16 @@
 #set block(spacing: 13pt)
 #set par(leading: .63em)
 #let title(topic, t) = {
-  text(fill: red, size: 14pt)[화학 노트 #h(1fr) #topic]
-  line(length: 100%, stroke: .6pt)
+  text(fill: luma(74), size: 14pt)[화학 노트 #h(1fr) #topic]
+  line(length: 100%, stroke: 1.4pt + red)
   text(size: 26pt, t)
   v(4pt)
 }
-#let label(t) = text(size: 18pt, fill: red, t)
+// The red is too light for small letters, so there it only marks them.
+#let label(t) = text(size: 18pt)[#box(baseline: -3pt, circle(radius: 3pt, fill: red)) #h(3pt) #t]
 #let eq(body) = align(center, text(size: 20pt, body))
-#let mark(body) = box(fill: rgb("ffda74"), inset: (x: 4pt, y: 2pt), body)
-#let cite(t) = align(right, link(source, text(size: 13pt, fill: red, t)))
+#let mark(body) = box(fill: red, inset: (x: 4pt, y: 2pt), body)
+#let cite(t) = align(right, link(source, text(size: 13pt, fill: luma(74), t)))
 #let nrel(x) = $tilde(n)_#chem(x)$
 
 #title[반응식 읽기][외계행성의 대기에는 어떤 분자가 있을까?]
@@ -64,4 +65,4 @@ $P_0$는 기준 압력 $1 "bar"$, $T$는 절대 온도, $R_"univ"$는 기체 상
 
 첫 반응은 기체 분자 수가 둘에서 넷으로 늘어나므로 압축하면 왼쪽이 유리하다. 둘째 반응은 양쪽 모두 둘이라 압력 항이 없다.
 
-#text(size: 14pt, fill: red)[주의! $K$는 수소 기준으로 정규화한 값이다. 표준 평형 상수는 온도가 같으면 일정하다.]
+#text(size: 14pt)[#underline(stroke: 1.4pt + red, offset: 4pt, evade: false, [주의!]) $K$는 수소 기준으로 정규화한 값이다. 표준 평형 상수는 온도가 같으면 일정하다.]

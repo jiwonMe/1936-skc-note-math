@@ -1,27 +1,28 @@
 // typst compile --font-path dist quantum.typ dist/quantum.pdf
 #import "dirac.typ": *
 #let face = "1936 SKC Note Math"
-#let red = rgb("bf3328")
+#let red = rgb("ff3600")
 #let source = "https://arxiv.org/abs/quant-ph/9708022v2"
 #set document(title: "양자역학 노트 | 상태 벡터에서 양자 순간이동까지", author: "박지원")
-#set text(font: face, lang: "ko", size: 16pt, fill: rgb("202020"))
+#set text(font: face, lang: "ko", size: 16pt, fill: luma(17))
 #show math.equation: set text(font: face)
 #set page(width: 490pt, height: 674pt, margin: (x: 38pt, top: 36pt, bottom: 54pt),
-  fill: rgb("fffef9"), footer: context text(size: 12pt)[
+  fill: white, footer: context text(size: 12pt)[
     #link(source)[A. Steane, Quantum computing · arXiv:quant-ph/9708022v2] #h(1fr) #counter(page).display("01") / 03
   ])
 #set block(spacing: 14pt)
 #set par(leading: .65em)
 #let title(topic, t) = {
-  text(fill: red, size: 14pt)[양자역학 노트 #h(1fr) #topic]
-  line(length: 100%, stroke: .6pt)
+  text(fill: luma(74), size: 14pt)[양자역학 노트 #h(1fr) #topic]
+  line(length: 100%, stroke: 1.4pt + red)
   text(size: 28pt, t)
   v(6pt)
 }
-#let label(t) = text(size: 18pt, fill: red, t)
+// The red is too light for small letters, so there it only marks them.
+#let label(t) = text(size: 18pt)[#box(baseline: -3pt, circle(radius: 3pt, fill: red)) #h(3pt) #t]
 #let eq(body) = align(center, text(size: 20pt, body))
-#let mark(body) = box(fill: rgb("ffda74"), inset: (x: 4pt, y: 2pt), body)
-#let cite(t) = align(right, link(source, text(size: 13pt, fill: red, t)))
+#let mark(body) = box(fill: red, inset: (x: 4pt, y: 2pt), body)
+#let cite(t) = align(right, link(source, text(size: 13pt, fill: luma(74), t)))
 
 #title[상태와 관측][브라와 켓을 어떻게 읽을까?]
 

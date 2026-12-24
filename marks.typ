@@ -1,6 +1,6 @@
 #let face = sys.inputs.at("face", default: "1936 SKC Note Math")
 #set page(width: 600pt, height: auto, margin: 18pt)
-#set text(font: face, size: 22pt, fill: rgb("1c293d"), lang: "ko")
+#set text(font: face, size: 22pt, fill: luma(17), lang: "ko")
 #show math.equation: set text(font: face)
 #set block(spacing: 16pt)
 $ arrow(a) dot arrow(b) = norm(arrow(a)) norm(arrow(b)) cos theta quad arrow(A B) + arrow(B C) = arrow(A C) $

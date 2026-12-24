@@ -1,16 +1,16 @@
 // typst compile --font-path dist science.typ dist/science.pdf
 #let face = "1936 SKC Note Math"
-#let red = rgb("bd3528")
+#let red = rgb("ff3600")
 #let refs = (
   ("1706.03762v7", "Vaswani et al. · Attention Is All You Need"),
   ("gr-qc/9712019v1", "S. M. Carroll · Lecture Notes on General Relativity"),
   ("astro-ph/9905116v4", "D. W. Hogg · Distance measures in cosmology"),
 )
 #set document(title: "과학 수식 노트 | 컴퓨터과학 · 물리 · 천문", author: "박지원")
-#set text(font: face, lang: "ko", size: 16pt, fill: rgb("202020"))
+#set text(font: face, lang: "ko", size: 16pt, fill: luma(17))
 #show math.equation: set text(font: face)
 #set page(width: 490pt, height: 674pt, margin: (x: 38pt, top: 36pt, bottom: 56pt),
-  fill: rgb("fffef9"), footer: context {
+  fill: white, footer: context {
     let number = counter(page).get().first()
     let (id, title) = refs.at(number - 1, default: ("", ""))
     text(size: 12pt)[#link("https://arxiv.org/abs/" + id)[#title \ arXiv:#id] #h(1fr) #counter(page).display("01") / 03]
@@ -18,14 +18,15 @@
 #set block(spacing: 10pt)
 #set par(leading: .65em)
 #let title(topic, t) = {
-  text(fill: red, size: 14pt)[과학 수식 노트 #h(1fr) #topic]
-  line(length: 100%, stroke: .6pt)
+  text(fill: luma(74), size: 14pt)[과학 수식 노트 #h(1fr) #topic]
+  line(length: 100%, stroke: 1.4pt + red)
   text(size: 26pt, t)
   v(4pt)
 }
-#let label(t) = text(size: 18pt, fill: red, t)
+// The red is too light for small letters, so there it only marks them.
+#let label(t) = text(size: 18pt)[#box(baseline: -3pt, circle(radius: 3pt, fill: red)) #h(3pt) #t]
 #let eq(body) = align(center, text(size: 19pt, body))
-#let mark(body) = box(fill: rgb("ffda74"), inset: (x: 4pt, y: 2pt), body)
+#let mark(body) = box(fill: red, inset: (x: 4pt, y: 2pt), body)
 #let soft = math.op("softmax")
 #let att = math.op("Attention")
 #title[컴퓨터과학 / 트랜스포머][어텐션은 두 값에 어떤 가중치를 줄까?]
@@ -91,4 +92,4 @@ $z$는 적색 편이, $D_M$은 횡방향 공변 거리, $D_A$는 각지름 거�
 거리 지수는 광도 거리가 $10 "pc"$일 때 $0$, $100 "pc"$일 때 $5$다. 두 별처럼 거리가 두 배가 되면 얼마나 커질까?
 #eq[$ Delta "DM" = 5 log_10 2 approx 1.505 $]
 
-#text(fill: red, size: 14pt)[거리 지수 $"DM"$과 아래첨자가 있는 공변 거리 $D_M$은 서로 다른 양이다.]
+#text(fill: luma(74), size: 14pt)[거리 지수 $"DM"$과 아래첨자가 있는 공변 거리 $D_M$은 서로 다른 양이다.]

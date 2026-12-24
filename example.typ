@@ -1,30 +1,31 @@
 // typst compile --font-path dist example.typ dist/example.pdf
 #let face = sys.inputs.at("face", default: "1936 SKC Note Math")
-#let navy = rgb("1f3249")
-#let blue = rgb("1b61a3")
-#let red = rgb("bb4a2f")
-#let paper = rgb("fffdf6")
+#let ink = luma(17)
+#let sub = luma(74)
+#let red = rgb("ff3600")
+#let paper = white
 #set document(title: "손으로 푸는 수학 — 두 근 사이의 넓이")
-#set text(font: face, lang: "ko", size: 17pt, fill: navy)
+#set text(font: face, lang: "ko", size: 17pt, fill: ink)
 #show math.equation: set text(font: face)
 #set page(width: 500pt, height: 688pt, fill: paper, margin: (x: 42pt, y: 39pt),
   background: rect(width: 100%, height: 100%, stroke: none, fill:
-    tiling(size: (12pt, 12pt), circle(radius: 0.44pt, fill: rgb("c4d3dd")))),
-  footer: context text(size: 12pt, fill: blue)[1936 SKC Note Math #h(1fr) #counter(page).display("01") / 02],
+    tiling(size: (12pt, 12pt), circle(radius: 0.44pt, fill: luma(200)))),
+  footer: context text(size: 12pt, fill: sub)[1936 SKC Note Math #h(1fr) #counter(page).display("01") / 02],
   footer-descent: 44%)
 #set par(leading: 0.68em)
 #set block(spacing: 16pt)
 #let heading(topic, title) = {
-  text(fill: blue, size: 14pt)[수학 풀이 노트 #h(1fr) #topic]
+  text(fill: sub, size: 14pt)[수학 풀이 노트 #h(1fr) #topic]
   v(1pt)
-  line(length: 100%, stroke: 0.7pt + blue)
+  line(length: 100%, stroke: 1.4pt + red)
   v(6pt)
   text(size: 29pt)[#title]
   v(8pt)
 }
-#let step(n, body) = text(fill: blue, size: 19pt)[#n. #h(3pt)#body]
-#let answer(body) = box(inset: (x: 6pt, y: 3pt), fill: rgb("fff0a8"), body)
-#let note(body) = text(fill: red, size: 15pt, body)
+// The red is too light for small letters, so there it only marks them.
+#let step(n, body) = text(size: 19pt)[#underline(stroke: 1.4pt + red, offset: 4pt, evade: false, [#n.]) #h(3pt)#body]
+#let answer(body) = box(inset: (x: 6pt, y: 3pt), fill: red, body)
+#let note(body) = text(size: 15pt, underline(stroke: 1.4pt + red, offset: 4pt, evade: false, body))
 #let eq(body) = align(center, text(size: 21pt, body))
 
 #heading[이차함수 / 근의 공식][두 근 사이의 넓이는 얼마일까?]

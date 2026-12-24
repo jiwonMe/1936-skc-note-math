@@ -1,5 +1,5 @@
 @font-face{font-family:'Note Serif';src:url(assets/serif.woff2) format('woff2');font-display:swap}
-:root{color-scheme:light;--paper:#e3e3e3;--raised:#ededed;--sunk:#d4d4d4;--ink:#111111;--sub:#4a4a4a;--line:#11111126;--red:#ff3600;--mark:#ff360040;--grid:#6b6b6b30;--moon:block;--sun:none;--ease:cubic-bezier(.22,1,.36,1);
+:root{color-scheme:light;--paper:#fff;--raised:#fff;--sunk:#fff;--ink:#111111;--sub:#4a4a4a;--line:#11111126;--red:#ff3600;--mark:#ff360040;--grid:#6b6b6b30;--moon:block;--sun:none;--ease:cubic-bezier(.22,1,.36,1);
   --serif:'Note Serif','Apple SD Gothic Neo',serif;--hand:'1936 SKC Note Math',sans-serif;--gutter:clamp(24px,7.4vw,128px);--low:clamp(40px,9vh,96px);--invert:0}
 :root[data-theme=dark]{color-scheme:dark;--paper:#0e0e0e;--raised:#191919;--sunk:#060606;--ink:#e8e8e8;--sub:#a3a3a3;--line:#e8e8e824;--red:#ff4416;--mark:#ff441659;--grid:#a0a0a01f;--moon:none;--sun:block;--invert:1}
 @media(prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;--paper:#0e0e0e;--raised:#191919;--sunk:#060606;--ink:#e8e8e8;--sub:#a3a3a3;--line:#e8e8e824;--red:#ff4416;--mark:#ff441659;--grid:#a0a0a01f;--moon:none;--sun:block;--invert:1}}
@@ -69,16 +69,24 @@ main{background:linear-gradient(var(--grid) 1px,#0000 1px) 0 0/32px 32px,linear-
 .head p{color:var(--sub);max-width:32em}
 .editor{border:1px solid var(--line);border-radius:4px;background:var(--raised);overflow:hidden}
 .editor [hidden]{display:none}
-/* The red is too light for small letters on grey, so there it only underlines. */
+/* The red is too light for small letters, so there it only underlines. */
 .toolbar{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;padding:12px 24px;border-bottom:1px solid var(--line);font-size:16px}
 .toolbar button{height:32px;color:var(--sub);transition:color .16s}.toolbar button:hover{color:var(--ink)}
 #chem-mode[aria-pressed=true],.samples [aria-pressed=true]{color:var(--ink);text-decoration:underline var(--red) 2px;text-underline-offset:6px}
 #clear{margin-left:auto}
-math-field{display:block;width:100%;padding:16px 20px;background:none;color:var(--ink);border:0;font-size:24px;--caret-color:var(--red);--selection-background-color:var(--mark);--contains-highlight-background-color:transparent;--primary:var(--red);--placeholder-color:var(--sub)}
+math-field{display:block;width:100%;padding:16px 20px;background:none;color:var(--ink);border:0;font-size:24px;--caret-color:var(--red);--selection-background-color:var(--mark);--contains-highlight-background-color:transparent;--primary:var(--red);--placeholder-color:var(--sub);--selection-color:var(--ink);--latex-color:var(--ink);--contains-highlight-color:var(--red);--highlight-text:#80808026;--text-highlight-background-color:#80808026}
 math-field::part(menu-toggle){display:none}math-field::part(virtual-keyboard-toggle){color:var(--sub)}
-math-field:focus-within,#chem-input:focus{outline:none}
+math-field,#chem-input:focus{outline:none}
+/* What MathLive colours blue or yellow without a variable to say otherwise. */
+math-field::part(container){--_latex-color:var(--ink);--_composition-background-color:var(--mark);--_composition-text-color:var(--ink);--_placeholder-color:var(--sub);--_smart-fence-color:currentColor}
+math-field::part(ui-menu-container){--active-bg:var(--red);--active-label-color:#111;--menu-bg:var(--raised);--label-color:var(--ink);--active-bg-dimmed:#80808059;--ui-menu-bg:var(--raised);--ui-menu-text:var(--ink);--ui-menu-bg-hover:#80808033;--ui-menu-text-hover:var(--ink);--ui-menu-bg-active:var(--red);--ui-menu-text-active:#111;--ui-menu-bg-active-muted:#80808059;--ui-menu-text-active-muted:var(--ink)}
+math-field::part(menu-item):focus{background:var(--red);color:#111}
+#mathlive-suggestion-popover .ML__popover__current,.ML__keyboard .MLK__rows>.MLK__row .warning,.MLK__variant-panel .item .warning{background:var(--red);color:#111}
+.ML__keyboard .caps-lock-indicator{background:var(--red);box-shadow:none}
+body>.ML__keyboard{--keyboard-toolbar-background-hover:#80808033}
+#result merror{border:0;background:none}
 /* MathLive's on-screen keyboard has blue greys and a blue accent of its own. */
-:root{--keyboard-accent-color:var(--red);--keyboard-background:var(--sunk);--keyboard-border:var(--line);--keyboard-horizontal-rule:1px solid var(--line);--keyboard-toolbar-text:var(--ink);--keyboard-toolbar-text-active:var(--ink);--keyboard-toolbar-background-hover:#80808033;--keycap-background:var(--raised);--keycap-background-hover:var(--paper);--keycap-text:var(--ink);--keycap-text-active:#111;--keycap-text-pressed:#111;--keycap-border:transparent;--keycap-border-bottom:transparent;--keycap-shift-color:var(--sub);--keycap-shift-text:var(--sub);--keycap-primary-text:#111;--keycap-primary-background-hover:var(--red);--keycap-secondary-background:#80808059;--keycap-secondary-background-hover:#80808080;--keycap-secondary-text:var(--ink);--keycap-secondary-border:transparent;--keycap-secondary-border-bottom:transparent;--variant-panel-background:var(--raised);--variant-keycap-text-active:#111}
+:root{--keyboard-accent-color:var(--red);--keyboard-background:var(--sunk);--keyboard-border:var(--line);--keyboard-horizontal-rule:1px solid var(--line);--keyboard-toolbar-text:var(--ink);--keyboard-toolbar-text-active:var(--ink);--keyboard-toolbar-background-hover:#80808033;--keycap-background:#80808021;--keycap-background-hover:#80808040;--keycap-text:var(--ink);--keycap-text-active:#111;--keycap-text-pressed:#111;--keycap-border:transparent;--keycap-border-bottom:transparent;--keycap-shift-color:var(--sub);--keycap-shift-text:var(--sub);--keycap-primary-text:#111;--keycap-primary-background-hover:var(--red);--keycap-secondary-background:#80808059;--keycap-secondary-background-hover:#80808080;--keycap-secondary-text:var(--ink);--keycap-secondary-border:transparent;--keycap-secondary-border-bottom:transparent;--variant-panel-background:var(--raised);--variant-keycap-text-active:#111}
 .editor:focus-within{border-color:var(--sub)}
 #chem-input{width:100%;border:0;background:none;color:var(--ink);font:clamp(17px,2vw,22px)/1.5 ui-monospace,Menlo,monospace;padding:20px 24px}
 .preview-label{display:none}
@@ -106,7 +114,7 @@ figcaption{margin-top:16px;color:var(--sub)}
 .papers{list-style:none;padding:0;margin-top:72px;border-top:1px solid var(--line)}
 .papers li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 32px;padding:16px 0;border-bottom:1px solid var(--line);font-size:clamp(19px,1.6vw,23px)}
 .papers span{color:var(--sub);font-size:16px;align-self:center}
-.code{position:relative;background:var(--sunk);border-radius:4px}
+.code{position:relative;background:var(--sunk);border:1px solid var(--line);border-radius:4px}
 .code button{position:absolute;right:20px;top:16px;display:flex;align-items:center;gap:8px;font-size:15px;color:var(--sub)}.code button:hover{color:var(--ink)}.code .icon{width:16px;height:16px}
 pre{overflow:auto;padding:32px;font:15px/1.8 ui-monospace,Menlo,Consolas,monospace}
 footer{margin-top:clamp(80px,13vh,144px);padding:32px var(--gutter) 56px;border-top:1px solid var(--line);color:var(--sub);font-size:15px;display:grid;gap:12px}

@@ -20,9 +20,9 @@ const INKS = {
   light: { ink: '#111111', red: '#ff3600', mid: '#5c5c5c', soft: '#474747', grid: '#6b6b6b' },
   dark: { ink: '#e8e8e8', red: '#ff4416', mid: '#a0a0a0', soft: '#b4b4b4', grid: '#a0a0a0' },
 };
-// Greys without a tint, so that the red is the only colour on the page.
+// White by day, near black by night. The red is the only colour on the page.
 const FIELDS = {
-  light: { cover: '#e3e3e3', course: '#cfcfcf', lead: '#c4c4c4', integral: '#dadada', note: '#e8e8e8', bracket: '#d4d4d4', oak: '#c9c9c9', paper: '#e3e3e3' },
+  light: { cover: '#ffffff', course: '#ffffff', lead: '#ffffff', integral: '#ffffff', note: '#ffffff', bracket: '#ffffff', oak: '#ffffff', paper: '#ffffff' },
   dark: { cover: '#0e0e0e', course: '#161616', lead: '#1b1b1b', integral: '#131313', note: '#0e0e0e', bracket: '#0a0a0a', oak: '#181818', paper: '#0e0e0e' },
 };
 

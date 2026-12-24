@@ -210,6 +210,7 @@ GitHub Pages는 `main` 브랜치의 [docs](docs/)를 게시합니다. 소개 페
 ```sh
 uv run site/strokes.py                        # docs/assets/strokes.json
 uv run site/serif.py GowunBatang-Regular.ttf  # docs/assets/serif.woff2
+uv run site/cover.py                          # docs/assets/cover.png, og.png (설치된 Chrome 필요)
 ```
 
 수식 입력에는 [MathLive](https://mathlive.io/)를 쓰고, 결과는 KaTeX로 MathML로 바꿔 이 폰트로 보여 줍니다. 브라우저의 조판은 Typst와 다를 수 있습니다. 테마는 시스템 설정을 따르며 직접 고른 모드는 브라우저에 저장합니다.

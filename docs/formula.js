@@ -129,6 +129,14 @@ function refresh() {
 }
 field.addEventListener('input', refresh);
 field.addEventListener('mount', refresh);
+// The preview is written in one ink, so the menu offers no colours.
+field.addEventListener('mount', () => {
+  field.menuItems = field.menuItems.filter(item => !/color/.test(item.id));
+  // Unknown commands are marked inside the field, where the page's styles do not reach.
+  const style = document.createElement('style');
+  style.textContent = '.ML__container .ML__error{background:none;text-decoration:underline var(--red) 2px}';
+  field.shadowRoot.append(style);
+}, { once: true });
 for (const button of examples) button.onclick = () => {
   switchMode(false);
   field.value = button.dataset.latex;
