@@ -164,7 +164,7 @@ LaTeX 수식은 `\sin`을 한 글자씩 놓기 때문에 이어 쓴 글리프가
 
 **LaTeX를 MathML로 변환하고 브라우저에서 손글씨로 조판합니다.** MathJax의 CHTML·SVG나 KaTeX의 기본 HTML에 `font-family`만 덮어쓰는 방식이 아닙니다. 브라우저의 MathML 지원에 따라 간격과 괄호 높이가 Typst와 다를 수 있습니다.
 
-[note.woff2](https://jiwonme.github.io/1936-skc-note-math/assets/note.woff2), [note-math.css](https://jiwonme.github.io/1936-skc-note-math/assets/note-math.css), [note-math.js](https://jiwonme.github.io/1936-skc-note-math/assets/note-math.js)를 HTML 파일과 같은 폴더에 두세요. 파일을 받지 않으려면 CSS와 스크립트 주소를 `https://cdn.jsdelivr.net/gh/jiwonMe/1936-skc-note-math@v1.028/docs/assets/`로 시작하게 바꾸면 됩니다. 아래 공통 설정에 **둘 중 한 엔진**의 코드를 이어 붙이면 됩니다. CDN 스크립트에는 인터넷 연결이 필요합니다. 로컬에서는 해당 폴더에서 `python3 -m http.server 8000`을 실행하고 `http://localhost:8000/`으로 접속하세요.
+[note.woff2](https://jiwonme.github.io/1936-skc-note-math/assets/note.woff2), [note-math.css](https://jiwonme.github.io/1936-skc-note-math/assets/note-math.css), [note-math.js](https://jiwonme.github.io/1936-skc-note-math/assets/note-math.js)를 HTML 파일과 같은 폴더에 두세요. 파일을 받지 않으려면 CSS와 스크립트 주소를 `https://cdn.jsdelivr.net/gh/jiwonMe/1936-skc-note-math@v1.028/docs/assets/`로 시작하게 바꾸면 됩니다. 폰트를 어디에서 쓰는지 알려 주려면 [사용처 집계](#사용처-집계)의 코드도 넣어 주세요. 아래 공통 설정에 **둘 중 한 엔진**의 코드를 이어 붙이면 됩니다. CDN 스크립트에는 인터넷 연결이 필요합니다. 로컬에서는 해당 폴더에서 `python3 -m http.server 8000`을 실행하고 `http://localhost:8000/`으로 접속하세요.
 
 ```html
 <!doctype html>
@@ -278,6 +278,39 @@ python3 site/home.py ../jiwonme.github.io/index.html  # jiwonme.github.io의 첫
 ```
 
 수식 입력에는 [MathLive](https://mathlive.io/)를 쓰고, 결과는 KaTeX로 MathML로 바꿔 이 폰트로 보여 줍니다. 브라우저의 조판은 Typst와 다를 수 있습니다. 테마는 시스템 설정을 따르며 직접 고른 모드는 브라우저에 저장합니다.
+
+## 사용처 집계
+
+CSS 다음에 아래 코드를 넣으면 폰트를 `font.jiwon.me`에서 받아 오고, 어느 사이트에서 쓰는지 기록합니다. 이 서버가 멈추면 폰트를 jsDelivr에서 대신 받습니다. 기록을 원하지 않으면 이 코드를 빼세요.
+
+```html
+<style>
+  @font-face {
+    font-family: '1936 SKC Note Math';
+    src: url('https://font.jiwon.me/v1.028/note.woff2'),
+         url('https://cdn.jsdelivr.net/gh/jiwonMe/1936-skc-note-math@v1.028/docs/assets/note.woff2');
+    font-display: swap;
+  }
+</style>
+```
+
+남기는 것은 사이트의 도메인, 폰트 버전, 날짜, 횟수입니다. 방문자의 IP 주소와 브라우저 정보는 이 기록에 넣지 않고 쿠키도 쓰지 않습니다. 다만 요청을 처리하는 Cloudflare는 IP 주소와 브라우저 정보를 받으며, 보안 통계용으로 일부 요청의 기록을 한 달가량 보관합니다.
+
+파일을 내려받아 쓰는 사이트는 이 방법으로 알 수 없습니다. 알려 주고 싶다면 배지를 달아 주세요. Chrome 계열 브라우저로 방문하면 배지를 단 페이지의 주소를 기록하며, 주소에서 물음표부터 뒷부분은 뺍니다. Safari와 Firefox는 페이지 주소를 보내지 않으므로 도메인만 기록합니다. GitHub README에 단 배지는 GitHub가 그림을 대신 받아 오므로 기록되지 않습니다.
+
+```html
+<a href="https://jiwonme.github.io/1936-skc-note-math/"><img src="https://font.jiwon.me/badge.svg" alt="1936 SKC Note Math" height="32" referrerpolicy="no-referrer-when-downgrade"></a>
+```
+
+서버는 [worker.js](cdn/worker.js) 하나이며 Cloudflare Workers에서 실행하고 D1에 기록합니다. 폰트는 jsDelivr에서 태그에 맞는 파일을 가져오므로 새 버전을 내도 서버를 고칠 필요가 없습니다. 목록은 `https://font.jiwon.me/usage`에서 볼 수 있습니다. 암호는 `USAGE_KEY`의 값이고 사용자 이름은 비워 두어도 됩니다.
+
+```sh
+node --test cdn/worker.test.js
+cd cdn
+npx wrangler d1 execute DB --remote --file schema.sql  # 처음 한 번
+npx wrangler secret put USAGE_KEY                      # 처음 한 번
+npx wrangler deploy
+```
 
 ## 라이선스와 저작자 표시
 

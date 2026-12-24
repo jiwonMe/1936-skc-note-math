@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "skc-note-math-cdn",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "font.jiwon.me", "custom_domain": true }],
+  "workers_dev": false,
+  // Request logs would hold visitors' addresses.
+  "observability": { "enabled": false },
+  "d1_databases": [{ "binding": "DB", "database_name": "skc-note-math-uses", "database_id": "4e447b51-4d6d-4ff7-a38b-adb4e3b98930" }]
+}
