@@ -8,6 +8,19 @@
 
 **제작자: 박지원([park@jiwon.me](mailto:park@jiwon.me))**
 
+## v1.028 · 프락투어
+
+리 대수 𝔤나 소 아이디얼 𝔭에 쓰는 프락투어(독일 옛 활자체) 대문자와 소문자 52자를 보통 굵기와 굵은 글씨로 넣었습니다. 활자와 달리 굵은 획과 가는 획을 나누지 않고, 꺾이는 자리와 끝의 삐침을 살려 공책에 펜으로 쓰는 모양으로 그렸습니다. 전부터 있던 ℜ와 ℑ도 여기에 맞춰 다시 그렸습니다. [검수지](dist/fraktur-proof.pdf)
+
+| 환경 | 보통 굵기 | 굵은 글씨 |
+|---|---|---|
+| Typst | `frak(g)` | `bold(frak(g))` |
+| LaTeX | `\mathfrak{g}` | `\symbffrak{g}` |
+| MathJax | `\mathfrak{g}` | `\boldsymbol{\mathfrak{g}}` |
+| KaTeX | `\mathfrak{g}` | 명령이 없어 문자 `𝖌`를 직접 입력 |
+
+산세리프와 고정폭 수학 알파벳, 필기체 소문자와 굵은 필기체는 아직 없습니다. 겹선체 소문자는 `𝕜`, 겹선체 숫자는 `𝟘`과 `𝟙`만 있습니다.
+
 ## v1.027 · 획의 강약, 이어 쓰는 함수 이름과 단위
 
 **획의 강약.** 새로 그린 기호는 획의 굵기가 자로 그은 듯 고르기만 해서 원작 글자와 나란히 놓으면 어색했습니다. 괄호, 연산자, 화살표, 적분 기호를 다시 그려, 펜을 누르고 뗄 때처럼 획의 굵기가 달라지게 했습니다. 한 획 안에서 굵기가 달라지는 정도(변동계수의 중앙값)가 2.3%에서 9.3%가 되어 원작 라틴 문자의 9.8%와 비슷해졌습니다. 평균 굵기는 거의 그대로입니다. [검수지](dist/pressure-proof.pdf)
@@ -42,7 +55,7 @@ Typst의 기본 수학 기호 290개 중 이 폰트로 쓸 수 있는 것이 164
 #text(number-width: "tabular")[1,111.5] // 표에서 숫자 폭 맞추기
 ```
 
-프락투어·산세리프·고정폭 수학 알파벳과 필기체 소문자는 아직 없습니다. Word와 Windows 화면에서는 확인하지 못했습니다.
+Word와 Windows 화면에서는 확인하지 못했습니다.
 
 ## v1.020 · 화학과 과학 수식
 
@@ -151,7 +164,7 @@ LaTeX 수식은 `\sin`을 한 글자씩 놓기 때문에 이어 쓴 글리프가
 
 **LaTeX를 MathML로 변환하고 브라우저에서 손글씨로 조판합니다.** MathJax의 CHTML·SVG나 KaTeX의 기본 HTML에 `font-family`만 덮어쓰는 방식이 아닙니다. 브라우저의 MathML 지원에 따라 간격과 괄호 높이가 Typst와 다를 수 있습니다.
 
-[note.woff2](https://jiwonme.github.io/1936-skc-note-math/assets/note.woff2), [note-math.css](https://jiwonme.github.io/1936-skc-note-math/assets/note-math.css), [note-math.js](https://jiwonme.github.io/1936-skc-note-math/assets/note-math.js)를 HTML 파일과 같은 폴더에 두세요. 파일을 받지 않으려면 CSS와 스크립트 주소를 `https://cdn.jsdelivr.net/gh/jiwonMe/1936-skc-note-math@v1.027/docs/assets/`로 시작하게 바꾸면 됩니다. 아래 공통 설정에 **둘 중 한 엔진**의 코드를 이어 붙이면 됩니다. CDN 스크립트에는 인터넷 연결이 필요합니다. 로컬에서는 해당 폴더에서 `python3 -m http.server 8000`을 실행하고 `http://localhost:8000/`으로 접속하세요.
+[note.woff2](https://jiwonme.github.io/1936-skc-note-math/assets/note.woff2), [note-math.css](https://jiwonme.github.io/1936-skc-note-math/assets/note-math.css), [note-math.js](https://jiwonme.github.io/1936-skc-note-math/assets/note-math.js)를 HTML 파일과 같은 폴더에 두세요. 파일을 받지 않으려면 CSS와 스크립트 주소를 `https://cdn.jsdelivr.net/gh/jiwonMe/1936-skc-note-math@v1.028/docs/assets/`로 시작하게 바꾸면 됩니다. 아래 공통 설정에 **둘 중 한 엔진**의 코드를 이어 붙이면 됩니다. CDN 스크립트에는 인터넷 연결이 필요합니다. 로컬에서는 해당 폴더에서 `python3 -m http.server 8000`을 실행하고 `http://localhost:8000/`으로 접속하세요.
 
 ```html
 <!doctype html>
@@ -200,15 +213,15 @@ CSS는 첨자용 글리프(`ssty`)와 역슬래시(`ss01`)를 고릅니다. `not
 
 ## 재현 및 검증
 
-Typst 0.15.1, Python 3.12, uv로 확인했다. `build.py`에 의존성 버전이 고정되어 있다. 획의 강약은 `pen.py`, 이어 쓰는 단어는 `words.py`에서 만든다.
+Typst 0.15.1, Python 3.12, uv로 확인했다. `build.py`에 의존성 버전이 고정되어 있다. 획의 강약은 `pen.py`, 이어 쓰는 단어는 `words.py`, 프락투어는 `fraktur.py`에서 만든다.
 
 ```sh
 uv run build.py           # 최종 TTF와 웹폰트, 배포용 ZIP, 예문 PDF 및 이미지, 검수지와 비교 이미지
-uv run build.py --all     # 00~26회차 검수지 렌더링
+uv run build.py --all     # 00~27회차 검수지 렌더링
 for f in dist/*.pdf; do pdffonts "$f"; done   # Poppler로 대체 폰트 확인
 ```
 
-`uv run build.py 7`처럼 특정 단계만 실행하면 7회차 TTF가 **같은 출력 경로**를 덮어쓴다. 최종본으로 돌아가려면 인수 없이 실행한다. 원본은 읽기 전용 입력이다. 원본 읽기 중 fontTools의 `Coverage is not sorted by glyph ids` 경고가 발생한다. 출력에서는 MATH의 커버리지와 대응 레코드를 함께 정렬하며, 다시 열어 정렬·변형 크기의 증가 순서·한글 보존을 검사한다. 별도의 시스템 글꼴을 사용하지 않고 컴파일한 PDF 15개에서 이 폰트 하나만 확인했다.
+`uv run build.py 7`처럼 특정 단계만 실행하면 7회차 TTF가 **같은 출력 경로**를 덮어쓴다. 최종본으로 돌아가려면 인수 없이 실행한다. 원본은 읽기 전용 입력이다. 원본 읽기 중 fontTools의 `Coverage is not sorted by glyph ids` 경고가 발생한다. 출력에서는 MATH의 커버리지와 대응 레코드를 함께 정렬하며, 다시 열어 정렬·변형 크기의 증가 순서·한글 보존을 검사한다. 별도의 시스템 글꼴을 사용하지 않고 컴파일한 PDF 16개에서 이 폰트 하나만 확인했다.
 
 ## 렌더링 기록
 
@@ -242,8 +255,9 @@ for f in dist/*.pdf; do pdffonts "$f"; done   # Poppler로 대체 폰트 확인
 | [24](rounds/24.png) | 그림은 23회차와 같음. 폰트 정보의 라이선스를 OFL로 정정 |
 | [25](rounds/25.png) | 굵기가 고르던 기호의 획에 원작 글자처럼 강약을 넣음 |
 | [26](rounds/26.png) | 함수 이름과 단위 179개를 붙여 쓴 글리프 추가 |
+| [27](rounds/27.png) | 프락투어 대·소문자를 두 굵기로 추가하고 ℜ와 ℑ를 같은 모양으로 다시 그림 |
 
-최종 15,652 글리프, 신규 유니코드 568자. 수직 64종 693개, 수평 59종 243개의 변형 레코드와 이어 붙이는 규칙 89개가 있다(기본 크기와 첨자용 포함). `()[]{}|‖⌈⌉⌊⌋√`와 화살표, 윗줄, 묶음 괄호는 길이 제한 없이 늘어난다. 기울어지거나 굽은 획은 이어 붙이지 않아 꺾쇠는 7.9em, 모자와 물결은 6.4em, 사선은 4.8em이 최대다. ⟦⟧와 ⟪⟫도 7.3em까지만 있다. 여기에 없는 수학 기호는 대체 폰트가 필요하다.
+최종 15,866 글리프, 신규 유니코드 670자. 수직 64종 693개, 수평 59종 243개의 변형 레코드와 이어 붙이는 규칙 89개가 있다(기본 크기와 첨자용 포함). `()[]{}|‖⌈⌉⌊⌋√`와 화살표, 윗줄, 묶음 괄호는 길이 제한 없이 늘어난다. 기울어지거나 굽은 획은 이어 붙이지 않아 꺾쇠는 7.9em, 모자와 물결은 6.4em, 사선은 4.8em이 최대다. ⟦⟧와 ⟪⟫도 7.3em까지만 있다. 여기에 없는 수학 기호는 대체 폰트가 필요하다.
 
 원본 SHA-256: `5f878d0bd7a73984606f0bc88b1df9c043f368042cf4ab5d58f7b89e70516b12`. 원본의 저작권 및 상표 고지는 폰트에 남겨 두었다.
 

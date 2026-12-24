@@ -115,6 +115,7 @@
       <button data-latex="p^\mu=mU^\mu,\quad \gamma=\frac{1}{\sqrt{1-v^2}}" aria-pressed="false">물리 · 상대론</button>
       <button data-latex="D_L=\sqrt{\frac{L}{4\pi S}}" aria-pressed="false">천문 · 광도 거리</button>
       <button data-latex="\mathbf{F}=q(\mathbf{E}+\mathbf{v}\times\mathbf{B})" aria-pressed="false">굵은 벡터</button>
+      <button data-latex="\mathfrak{g}=\mathfrak{h}\oplus\bigoplus_{\alpha\in\Delta}\mathfrak{g}_{\alpha}" aria-pressed="false">프락투어 · 리 대수</button>
       <button data-latex="\underbrace{1+2+\cdots+n}_{n(n+1)/2}" aria-pressed="false">묶음 괄호</button>
       <button data-latex="A\subsetneq B\implies\overline{B}\subsetneq\overline{A}" aria-pressed="false">집합과 명제</button></div>
       <button class="link" id="copy-latex"><svg class="icon"><use href="#copy"/></svg><span aria-live="polite">LaTeX 복사</span></button></div>
@@ -143,7 +144,7 @@ f(x) = x² − 4x + 3 = (x − 2)² − 1</textarea></div>
       <li><a href="assets/chemistry.pdf">화학 노트</a><span>반응식과 평형 상수 2쪽</span></li>
       <li><a href="assets/science.pdf">컴퓨터과학·물리·천문 노트</a><span>arXiv 논문의 식 3쪽</span></li>
     </ul>
-    <p class="caption">검수지 <a href="assets/proof.pdf">기본 수식</a> <a href="assets/marks.pdf">그리스 문자와 악센트</a> <a href="assets/coverage-proof.pdf">추가한 기호와 문자</a> <a href="assets/stretch-proof.pdf">늘어나는 괄호와 화살표</a> <a href="assets/bold-proof.pdf">굵은 글씨와 프라임</a> <a href="assets/texture-proof.pdf">첨자와 숫자</a> <a href="assets/pressure-proof.pdf">획의 강약</a> <a href="assets/words-proof.pdf">함수 이름과 단위</a> <a href="assets/quantum-proof.pdf">브라·켓</a> <a href="assets/chemistry-proof.pdf">반응식</a> <a href="assets/science-proof.pdf">과학 기호</a></p>
+    <p class="caption">검수지 <a href="assets/proof.pdf">기본 수식</a> <a href="assets/marks.pdf">그리스 문자와 악센트</a> <a href="assets/coverage-proof.pdf">추가한 기호와 문자</a> <a href="assets/stretch-proof.pdf">늘어나는 괄호와 화살표</a> <a href="assets/bold-proof.pdf">굵은 글씨와 프라임</a> <a href="assets/texture-proof.pdf">첨자와 숫자</a> <a href="assets/pressure-proof.pdf">획의 강약</a> <a href="assets/words-proof.pdf">함수 이름과 단위</a> <a href="assets/fraktur-proof.pdf">프락투어</a> <a href="assets/quantum-proof.pdf">브라·켓</a> <a href="assets/chemistry-proof.pdf">반응식</a> <a href="assets/science-proof.pdf">과학 기호</a></p>
   </section>
 
   <section class="block" id="use">
@@ -167,8 +168,8 @@ f(x) = x² − 4x + 3 = (x − 2)² − 1</textarea></div>
 $ x = (-b plus.minus sqrt(b^2 - 4a c))/(2a) $</code></pre></div>
       <div id="use-html"><p>내려받을 파일이 없습니다. 폰트와 스크립트를 CDN에서 불러옵니다. MathJax 예제는 <a href="web-math.html">따로 정리했습니다</a>.</p><pre tabindex="0"><code data-lang="html">&lt;!doctype html&gt;
 &lt;meta charset="utf-8"&gt;
-&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jiwonMe/1936-skc-note-math@v1.027/docs/assets/note-math.css"&gt;
-&lt;script src="https://cdn.jsdelivr.net/gh/jiwonMe/1936-skc-note-math@v1.027/docs/assets/note-math.js"&gt;&lt;/script&gt;
+&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jiwonMe/1936-skc-note-math@v1.028/docs/assets/note-math.css"&gt;
+&lt;script src="https://cdn.jsdelivr.net/gh/jiwonMe/1936-skc-note-math@v1.028/docs/assets/note-math.js"&gt;&lt;/script&gt;
 &lt;script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js"&gt;&lt;/script&gt;
 
 &lt;p style="font-family: '1936 SKC Note Math'"&gt;이차방정식의 근의 공식&lt;/p&gt;
@@ -185,7 +186,7 @@ $ x = (-b plus.minus sqrt(b^2 - 4a c))/(2a) $</code></pre></div>
   </section>
 </main>
 <footer>
-  <p class="sign"><a href="https://github.com/jiwonMe/1936-skc-note-math/releases/latest">1936 SKC Note Math v1.027</a> 제작자: 박지원(<a href="mailto:park@jiwon.me">park@jiwon.me</a>)</p>
+  <p class="sign"><a href="https://github.com/jiwonMe/1936-skc-note-math/releases/latest">1936 SKC Note Math v1.028</a> 제작자: 박지원(<a href="mailto:park@jiwon.me">park@jiwon.me</a>)</p>
   <p>원작 <a href="https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13305046&amp;menuNo=200023">KCC 손기정체</a> © 2022 한국저작권위원회. 원작의 한글을 유지하고 수식을 더한 비공식 파생 서체이며, 원작과 같은 <a href="assets/OFL.txt">SIL Open Font License 1.1</a>로 배포합니다. <a href="https://github.com/jiwonMe/1936-skc-note-math/blob/main/NOTICE.md">출처와 변경 내역</a></p>
   <p>달리기 기록과 경기 내용은 <a href="https://www.olympedia.org/results/58231">Olympedia</a>(구간 사이의 시각은 앞뒤 기록으로 계산), 서체 제작 과정은 <a href="https://www.newsis.com/view/NISX20221118_0002091259">뉴시스</a>, 묘목은 <a href="https://www.heritage.go.kr/heri/cul/culSelectDetail.do?ccbaCpno=2331100050000">국가유산포털</a>과 <a href="https://ko.wikipedia.org/wiki/손기정_월계관_기념수">위키백과</a>를 참고했습니다. 나무 그림은 이미지 생성 도구로 그린 선화를 획으로 옮긴 것입니다. 본문 명조는 고운바탕(<a href="assets/serif-OFL.txt">SIL OFL</a>)입니다.</p>
 </footer>

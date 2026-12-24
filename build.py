@@ -30,6 +30,7 @@ from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables import otTables
 from fontTools.ttLib.tables._g_l_y_f import GlyphCoordinates
 
+import fraktur
 import pen
 import words
 
@@ -1567,6 +1568,30 @@ class Design:
         latin += [g for cp, g in self.font.getBestCmap().items() if 0xc0 <= cp < 0x250 and unicodedata.category(chr(cp))[0] == 'L']
         self.ligatures = words.rules(names, dict.fromkeys(latin+[self.name(c) for c in 'μΩ']))
 
+    def step27(self):
+        # Fraktur, regular and bold. The letters for real and imaginary parts
+        # were here before in a rounder hand and now match the others.
+        for bold, start in enumerate((0x1d504, 0x1d56c)):
+            for i, (letter, (width, d)) in enumerate(fraktur.LETTERS.items()):
+                char = chr(start+i) if bold else fraktur.TAKEN.get(letter, chr(start+i))
+                lines = {'': fraktur.slanted(d)}
+                if letter in 'ij':  # the last stroke is the dot
+                    lines['.dtls'] = lines[''][:lines[''].rindex('M')]
+                for kind, line in lines.items():
+                    # The same strokes for every size, with the pen that size needs.
+                    small = {} if bold else {'.st': 47/.72, '.sts': 42/.57}
+                    for size, nib in {'': 84 if bold else 55, **small}.items():
+                        grow = (nib-55)/2
+                        with sizes_of(lines['']):
+                            path = stroke(line, nib).transform(1, 0, 0, 1, grow, 0)
+                        g = self.put(self.map_char(char)+kind+size, width+2*grow, ink(path))
+                        self.accent[g], self.italic[g] = round((path.bounds[0]+path.bounds[2])/2), 0
+                    base = self.name(char)+kind
+                    if small:
+                        self.scripts[base] = [base+size for size in small]
+                if letter in 'ij':
+                    self.dotless[self.name(char)] = base
+
     def rewrite(self):
         # The official font has these symbols, but in one even width unlike its
         # letters. Same shapes and widths, written by the pen of round 25 before
@@ -1664,10 +1689,10 @@ class Design:
 
 LAST = len([k for k in vars(Design) if k[:4] == 'step' and k[4:].isdigit()])
 SHEETS = {15: 'quantum-proof', 19: 'chemistry-proof', 20: 'bold-proof', 21: 'stretch-proof', 22: 'coverage-proof',
-          23: 'texture-proof', 25: 'pressure-proof', 26: 'words-proof'}
+          23: 'texture-proof', 25: 'pressure-proof', 26: 'words-proof', 27: 'fraktur-proof'}
 DOCS = ('example', 'proof', 'marks', 'quantum', 'quantum-proof', 'chemistry',
         'chemistry-proof', 'science', 'science-proof', 'bold-proof', 'stretch-proof', 'coverage-proof',
-        'texture-proof', 'pressure-proof', 'words-proof')
+        'texture-proof', 'pressure-proof', 'words-proof', 'fraktur-proof')
 
 def compile_typst(source, output, stage):
     path, face = (TARGET.parent, FAMILY) if stage else (Path('.'), 'KCC-Sonkeechung Fill2 Math')
@@ -1733,6 +1758,12 @@ def validate():
         g = '_'.join(after[ord(c)] for c in word)
         assert result['hmtx'][g][0] < 1.02*sum(result['hmtx'][after[ord(c)]][0] for c in word), word
         assert all(result['glyf'][g+kind].numberOfContours for kind in ('', '.up', '.st', '.sts', '.up.st', '.up.sts')), word
+    # Fraktur is complete in both weights and without dots; the regular also in script sizes.
+    for i, letter in enumerate(fraktur.LETTERS):
+        plain, bold = fraktur.TAKEN.get(letter, chr(0x1d504+i)), chr(0x1d56c+i)
+        assert 22 < nib(bold)-nib(plain) < 38, letter
+        assert all(after[ord(plain)]+size in result['glyf'].glyphs for size in ('.st', '.sts')), letter
+    assert all(after[ord(c)]+'.dtls' in result['glyf'].glyphs for c in '𝔦𝔧𝖎𝖏')
     assert len({result['hmtx'][f'{after[ord(c)]}.tf'][0] for c in '0123456789'}) == 1
     arrows = variants(m.MathVariants, 'Horiz')
     assert all(len(arrows[after[ord(ch)]]) == 6 for ch in '⇄⇆⇋⇌⇀⇁↼↽⟶⟵⟷')

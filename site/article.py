@@ -59,6 +59,8 @@ body = body.replace('</strong>: ', '</strong>')
 # The serif has one weight, so the bold vector and its scalar are set in the typeface itself.
 body = body.replace('<strong>F</strong>와 스칼라 F가', '<span class="bold">𝐅</span>와 스칼라 <span class="bold">𝐹</span>가')
 assert body.count('class="bold"') == 2
+# It has no Fraktur either. The figures hold outlines, so only the text has such characters.
+body = re.sub('[ℌℑℨℭℜ𝔄-𝔷𝕬-𝖟]+', r'<span class="hand">\g<0></span>', body)
 used = {name for pages in (wide, narrow) for svg in pages.values() for name in re.findall(r'href="#(\w+)"', svg)}
 sheet = ''.join(f'<symbol id="{name}" overflow="visible">{glyphs[name]}</symbol>' for name in sorted(used))
 title, about = '1936 SKC Note Math 소개글', html.escape(lead)
@@ -102,7 +104,7 @@ Path('docs/about.html').write_text(f'''<!doctype html>
     li + li {{ margin-top: 16px; }}
     strong {{ font-weight: 400; color: var(--sub); }}
     li strong {{ display: block; }}
-    .bold {{ font-family: var(--hand); font-size: 1.15em; }}
+    .bold, .hand {{ font-family: var(--hand); font-size: 1.15em; line-height: 1; }}
     figure {{ margin-block: 44px; }}
     figure svg {{ display: block; overflow: visible; width: 100%; height: auto; }}
     .slim {{ display: none; }}

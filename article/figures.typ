@@ -142,3 +142,16 @@
   grid(columns: (1fr, 1fr), column-gutter: 30pt, row-gutter: 22pt, align: center + horizon,
     tag[따로 놓은 글자], tag[이어 쓴 글자], text(ligatures: false, names), names)
 }
+#pagebreak()
+// 15 Fraktur
+#align(center)[
+  #if narrow [
+    $ frak(A B C D E F G H) $
+    $ frak(M P R S X Z) quad frak(a b c d g) $
+    $ frak(g) = frak(h) ⊕ limits(⨁)_(alpha in Delta) frak(g)_alpha $
+    $ frak(p) subset.eq frak(m) quad R_frak(p)\/frak(p) R_frak(p) $
+  ] else [
+    $ frak(A B C D E F G H) quad frak(M P R S X Z) quad frak(a b c d g m p x) $
+    $ frak(g) = frak(h) ⊕ limits(⨁)_(alpha in Delta) frak(g)_alpha quad frak(p) subset.eq frak(m) quad R_frak(p)\/frak(p) R_frak(p) $
+  ]
+]
