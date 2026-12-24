@@ -119,3 +119,26 @@
   $ mat(1,0,0;0,1,0;0,0,1) quad integral_(-infinity)^infinity e^(-x^2) dif x = sqrt(pi) $
 }
 #pair(rows, rows)
+#pagebreak()
+// 13 Original letters among redrawn signs, large enough to see the pressure
+#align(center)[
+  #set text(size: if narrow { 36pt } else { 58pt })
+  #if narrow [
+    $ integral_a^b f(t) dif t $
+    $ <= M (b - a) $
+  ] else [
+    $ integral_a^b f(t) dif t <= M (b - a) $
+  ]
+]
+#pagebreak()
+// 14 Words set letter by letter and joined
+#let names = {
+  set text(size: if narrow { 26pt } else { 30pt })
+  [lim cos arcsin #linebreak() max log det #linebreak() km ml kg Hz]
+}
+#if narrow {
+  grid(columns: 1fr, row-gutter: (18pt, 38pt, 18pt), align: center, tag[따로 놓은 글자], text(ligatures: false, names), tag[이어 쓴 글자], names)
+} else {
+  grid(columns: (1fr, 1fr), column-gutter: 30pt, row-gutter: 22pt, align: center + horizon,
+    tag[따로 놓은 글자], tag[이어 쓴 글자], text(ligatures: false, names), names)
+}

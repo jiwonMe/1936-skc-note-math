@@ -1,11 +1,13 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["fonttools==4.69.1", "skia-pathops==0.9.2", "pillow==13.0.0", "brotli==1.2.0"]
+# dependencies = ["fonttools==4.69.1", "skia-pathops==0.9.2", "pillow==13.0.0", "brotli==1.2.0", "numpy==2.3.5"]
 # ///
 """Build cumulative design proofs from the unmodified source (1000 units/em)."""
 import argparse
-from copy import deepcopy
+from contextlib import contextmanager
+from copy import copy, deepcopy
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import unicodedata
@@ -15,6 +17,7 @@ from PIL import Image, ImageChops
 
 import pathops
 from fontTools import subset
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.otlLib import builder
 from fontTools.otlLib.builder import buildMathTable
 from fontTools.pens.areaPen import AreaPen
@@ -22,9 +25,13 @@ from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.pens.perimeterPen import PerimeterPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.svgLib.path import parse_path
+from fontTools.otlLib.maxContextCalc import maxCtxFont
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables import otTables
 from fontTools.ttLib.tables._g_l_y_f import GlyphCoordinates
+
+import pen
+import words
 
 SOURCE = Path('draft-composite-songijeong-math.ttf')
 TARGET = Path('dist/1936SKCNoteMath-Regular.ttf')
@@ -45,12 +52,46 @@ def version_of(stage):
     return f'1.{stage + (stage > 18):03}'
 
 
-def stroke(d, weight=56):
+def stroke(d, weight=56, still=None, **how):
+    # Up to round 24 every added stroke had one width. Round 25 writes the same
+    # paths with a pen that presses and lifts; `still` holds it level somewhere.
+    if stroke.pressed:
+        return pen.draw(d, weight, still, stroke.seed, **how)
     p = pathops.Path()
     parse_path(d, p.getPen())
     p.stroke(weight, pathops.LineCap.ROUND_CAP, pathops.LineJoin.ROUND_JOIN, 2)
     p.convertConicsToQuads()
     return p
+
+
+stroke.pressed = False
+stroke.seed = ''
+
+
+def evenly(draw):
+    # The height a sign had with the even pen. Programs choose a size by it, so
+    # keeping it makes old documents choose the same one.
+    stroke.pressed, before = False, stroke.pressed
+    glyph = draw()
+    stroke.pressed = before
+    ys = [y for _, y in glyph.coordinates]
+    return max(ys)-min(ys)
+
+
+@contextmanager
+def sizes_of(char):
+    # All sizes and pieces of one sign are written in the same temper.
+    stroke.seed = char.translate(str.maketrans(')]}⌉⌋⟩⟧⟫', '([{⌈⌊⟨⟦⟪'))
+    yield
+    stroke.seed = ''
+
+
+def held(axis, low=-99999, high=99999, ramp=140):
+    # Full pressure between low and high, a level pen beyond the ramps.
+    def hold(points):
+        at = points[:, 'xy'.index(axis)]
+        return ((at-low+ramp)/ramp).clip(0, 1)*((high+ramp-at)/ramp).clip(0, 1)
+    return hold
 
 
 def union(*paths):
@@ -134,11 +175,16 @@ def shaft(path, at):
     level = section(path, at)
     for x in (at-far, at+far):
         bands = section(path, x)
-        assert len(bands) == len(level) and all(h-l < 75 for l, h in bands), 'not a plain shaft'
+        assert len(bands) == len(level) and all(h-l < 90 for l, h in bands), 'not a plain shaft'
     middle = lambda x: sum(l+h for l, h in section(path, x))
     slope = (middle(at+far)-middle(at-far))/len(level)/4/far
     path = path.transform(1, -slope, 0, 1, 0, slope*at)
     level = section(path, at)
+    if stroke.pressed:  # repeat the average line, not the place where it was cut
+        rows = [section(path, at+x) for x in range(-90, 91, 15)]
+        level = [tuple(sum(row[i][k] for row in rows)/len(rows) for k in (0, 1)) for i in range(len(level))]
+        # At the pen's own width: a long even line looks heavier than a short swell.
+        level = [((l+h-min(h-l, 54))/2, (l+h+min(h-l, 54))/2) for l, h in level]
     def bands(x0, edges0, x1, edges1):
         p = pathops.Path()
         for (l0, h0), (l1, h1) in zip(edges0, edges1):
@@ -178,6 +224,19 @@ def pen_width(path):
     return 2*abs(area.value)/length.value
 
 
+def subtable_records(subtable):
+    # Every place in a contextual substitution that names another lookup.
+    found, todo = [], [getattr(subtable, 'ExtSubTable', subtable)]
+    while todo:
+        item = todo.pop()
+        if isinstance(item, otTables.SubstLookupRecord):
+            found.append(item)
+        elif isinstance(item, list):
+            todo += item
+        elif hasattr(item, '__dict__') and not isinstance(item, otTables.Coverage):
+            todo += [v for v in vars(item).values() if isinstance(v, list) or hasattr(v, '__dict__')]
+    return found
+
 def variants(table, axis):
     return {g: [(r.VariantGlyph, r.AdvanceMeasurement) for r in construction.MathGlyphVariantRecord or []]
             for g, construction in zip(getattr(table, axis+'GlyphCoverage').glyphs,
@@ -208,7 +267,7 @@ class Design:
         self.horiz = variants(m.MathVariants, 'Horiz')
         # Gathered by the rounds and written once by export().
         self.dotless, self.scripts, self.only_math, self.only_web = {}, {}, {}, {}
-        self.upright, self.tabular = {}, {}
+        self.upright, self.tabular, self.lines, self.ligatures = {}, {}, {}, ''
         self.assembly = {'Vert': {}, 'Horiz': {}}
 
 
@@ -280,10 +339,25 @@ class Design:
     def feature(self, tag, mapping, only=None):
         """Append a substitution for every script, keeping the original GSUB."""
         table = self.font['GSUB'].table
-        many = isinstance(next(iter(mapping.values())), list)
-        subtable = (builder.buildAlternateSubstSubtable if many
-                    else builder.buildSingleSubstSubtable)(mapping)
-        table.LookupList.Lookup.append(builder.buildLookup([subtable]))
+        lookups = table.LookupList.Lookup
+        if isinstance(mapping, str):  # feature code: its lookups move behind ours
+            draft = TTFont()
+            draft.setGlyphOrder(self.font.getGlyphOrder())
+            addOpenTypeFeaturesFromString(draft, mapping)
+            code = draft['GSUB'].table
+            first, added = len(lookups), code.LookupList.Lookup
+            for lookup in added:
+                for subtable in lookup.SubTable:
+                    for record in subtable_records(subtable):
+                        record.LookupListIndex += first
+            index = [first+i for i in code.FeatureList.FeatureRecord[0].Feature.LookupListIndex]
+            lookups.extend(added)
+        else:
+            many = isinstance(next(iter(mapping.values())), list)
+            subtable = (builder.buildAlternateSubstSubtable if many
+                        else builder.buildSingleSubstSubtable)(mapping)
+            index = [len(lookups)]
+            lookups.append(builder.buildLookup([subtable]))
         record = otTables.FeatureRecord()
         record.FeatureTag, record.Feature = tag, otTables.Feature()
         record.Feature.FeatureParams = None
@@ -291,7 +365,7 @@ class Design:
             record.Feature.FeatureParams = params = otTables.FeatureParamsStylisticSet()
             params.Version = 0
             params.UINameID = self.font['name'].addName(SETS[tag], platforms=((3, 1, 0x409),))
-        record.Feature.LookupListIndex = [len(table.LookupList.Lookup)-1]
+        record.Feature.LookupListIndex = index
         scripts = table.ScriptList.ScriptRecord
         if 'math' not in [s.ScriptTag for s in scripts]:
             script = otTables.ScriptRecord()
@@ -351,9 +425,10 @@ class Design:
         records = []
         for i, h in enumerate(heights):
             name = base if i == 0 else f'{base}.mv{i}'
-            width, glyph = draw(h)
+            with sizes_of(char):
+                width, glyph = draw(h)
             self.put(name, width, glyph)
-            records.append((name, glyph.yMax-glyph.yMin))
+            records.append((name, evenly(lambda: draw(h)[1])))
         self.vert[base] = records
 
     def step04(self):
@@ -367,7 +442,8 @@ class Design:
             path = (f'M49 {knee-54} Q118 {knee-8} 152 {knee} '
                     f'Q217 {knee-138} 295 {y+28} '
                     f'Q{shoulder-85} {top-h*.42} {shoulder} {top} H{w-2}')
-            return w, ink(stroke(path, 56))
+            # The rule over the root is one width, so the pen is level where they meet.
+            return w, ink(stroke(path, 56, held('x', high=shoulder-70, ramp=60)))
         self.sizes('√', [825, 990, 1150, 1310, 1490, 1710, 1940, 2180, 2470,
                          2770, 3110, 3520, 3990, 4560, 5240, 6040, 7100], radical)
         self.constants.update(RadicalRuleThickness=56, RadicalDisplayStyleVerticalGap=131,
@@ -419,7 +495,7 @@ class Design:
                 half = h/2-29
                 top, bottom = 285+half, 285-half
                 bend = min(252, half*.46)
-                d = (f'M467 {top} C220 {top-14} 313 {top-bend} 284 {285+bend} '
+                d = (f'M467 {top} C220 {top-14} {290 if stroke.pressed else 313} {top-bend} 284 {285+bend} '
                      f'Q280 309 76 285 Q282 253 267 {285-bend} '
                      f'C259 {bottom+bend} 178 {bottom+20} 438 {bottom}')
                 p = stroke(d, 58)
@@ -482,7 +558,8 @@ class Design:
                     d = f'M{left} 708 Q{-w*.56} 734 {right} 724'
                 else:
                     d = f'M{left} 683 C{-w*.70} 894 {-w*.32} 545 -24 758'
-                p = stroke(d, 48)
+                with sizes_of(mark):
+                    p = stroke(d, 48)
                 if not i:
                     base = name = self.symbol(mark, 0, p)
                 else:
@@ -657,7 +734,7 @@ class Design:
                 line = 'M-.69 -.69 L.69 .69 M-.69 .69 L.69 -.69' if char in '⊗⨂' else 'M-.98 0 L.98 0'
                 if char in '⊕⨁':
                     line += ' M0 -.98 L0 .98'
-                bars = stroke(line, weight/r)
+                bars = stroke(line, weight/r, joined=True)
                 return h+120, ink(*(p.transform(r, 0, 0, r, h/2+60, 285) for p in (ring, bars)))
             if char in '⨂⨁':
                 self.sizes(char, [780, 1000, 1190, 1490], circled)
@@ -678,7 +755,8 @@ class Design:
                     d += f' M{end-183} {y+sign*154} Q{end-102} {y+sign*64} {end} {y}'
                 if both_ends:
                     d += f' M260 {y+sign*154} Q162 {y+sign*62} 78 {y-6}'
-            p = stroke(d, 51)
+            with sizes_of(char):
+                p = stroke(d, 51)
             return p.transform(-1, 0, 0, 1, width, 0) if left else p
 
         for char in '⇄⇆⇋⇌⇀⇁↼↽⟶⟵⟷':
@@ -828,12 +906,18 @@ class Design:
         def fence(char, w, stems, bottom, top, middle=None, weight=54):
             # Paths are given upright, then laid on their side for joined().
             flip = (-1, 0, 0, 1, w, 0) if char in ')]}⌉⌋' else (1, 0, 0, 1, 0, 0)
-            draw = lambda d: stroke(d, weight).transform(*flip).transform(0, 1, 1, 0, 0, 0)
-            long = 200 if middle else 300
-            x = 'x', draw(' '.join(f'M{x} -60 V{long+60}' for x in stems)), long, 1, 1
-            parts = [('b', draw(bottom[0]), bottom[1], 0, 1), x, ('t', draw(top[0]), top[1], 1, 0)]
+            def draw(d, low=-99999, high=99999):
+                # The sizes drawn one by one are written downwards, so the pieces are too.
+                up = float(d.split()[1]) < 400 and char not in '√'
+                with sizes_of(char):
+                    p = stroke(d, weight, held('y', low, high), back=up)
+                return p.transform(*flip).transform(0, 1, 1, 0, 0, 0)
+            long, far = 200 if middle else 300, 99999
+            x = 'x', draw(' '.join(f'M{x} -60 V{long+60}' for x in stems), far), long, 1, 1
+            parts = [('b', draw(bottom[0], high=bottom[1]-300), bottom[1], 0, 1), x,
+                     ('t', draw(top[0], far if char == '√' else 300), top[1], 1, 0)]
             if middle:
-                parts[2:2] = [('m', draw(middle[0]), middle[1], 1, 1), x]
+                parts[2:2] = [('m', draw(middle[0], 300, middle[1]-300), middle[1], 1, 1), x]
             self.joined(char, 'Vert', w, parts)
         for char in '()':
             fence(char, 646, [117], ('M524 27 C230 560 117 1390 117 2120 V2660', 2600),
@@ -868,10 +952,11 @@ class Design:
         for i, h in enumerate((1080, 1380, 1760, 2250, 2900, 3700, 4800), 1):
             lean = 294*(h/838)**.72
             w = round(lean+92)
-            p = stroke(f'M44 {285-h/2+27} Q{44+lean*.46} {285-h*.025} {44+lean} {285+h/2-27}', 54)
+            def slash(mirror=(1, 0, 0, 1, 0, 0)):
+                d = f'M44 {285-h/2+27} Q{44+lean*.46} {285-h*.025} {44+lean} {285+h/2-27}'
+                return ink(stroke(d, 54).transform(*mirror))
             for name, mirror in (('slash', (1, 0, 0, 1, 0, 0)), ('backslash', (-1, 0, 0, 1, w, 0))):
-                g = self.put(f'{name}.mv{i}', w, ink(p.transform(*mirror)))
-                rows[name].append((g, self.glyf[g].yMax-self.glyf[g].yMin))
+                rows[name].append((self.put(f'{name}.mv{i}', w, slash(mirror)), evenly(slash)))
         self.vert['slash'], self.vert['backslash.math'] = rows['slash'], rows['backslash']
         self.symbol('∖', 520, stroke('M86 602 Q246 316 430 -20', 54))
 
@@ -892,9 +977,10 @@ class Design:
             self.lengthen(char, at, 'Vert')
 
         # Braces, brackets and arcs above and below an expression.
+        arm = .16 if stroke.pressed else .2  # leaves room for a straight piece in the smallest brace
         over = {
-            '⏞': (lambda w: f'M38 572 Q42 664 {38+min(100, w*.2)} 666 L{w/2-min(104, w*.21)} 670 Q{w/2-10} 672 {w/2-2} 764 '
-                            f'Q{w/2+6} 672 {w/2+min(104, w*.21)} 670 L{w-38-min(100, w*.2)} 668 Q{w-44} 668 {w-37} 578',
+            '⏞': (lambda w: f'M38 572 Q42 664 {38+min(100, w*arm)} 666 L{w/2-min(104, w*.21)} 670 Q{w/2-10} 672 {w/2-2} 764 '
+                            f'Q{w/2+6} 672 {w/2+min(104, w*.21)} 670 L{w-38-min(100, w*arm)} 668 Q{w-44} 668 {w-37} 578',
                   'M38 572 Q42 664 138 668 H420', 'M-60 668 H176 Q270 672 278 764 Q286 672 380 668 H620',
                   'M-60 668 H222 Q318 668 323 578'),
             '⎴': (lambda w: f'M44 560 L51 676 Q{w/2} 690 {w-46} 680 L{w-51} 567',
@@ -907,18 +993,20 @@ class Design:
         for up, down in zip('⏞⎴⏜⏠', '⏟⎵⏝⏡'):
             draw, left, middle, right = over[up]
             for char, turn in ((up, (1, 0, 0, 1, 0, 0)), (down, (1, 0, 0, -1, 0, 460))):
-                pen = lambda d: stroke(d, 52).transform(*turn)
+                def nib(d, low=-99999, high=99999):
+                    with sizes_of(up):
+                        return stroke(d, 52, held('x', low, high, 60)).transform(*turn)
                 base, records = None, []
                 for i, w in enumerate((480, 620, 780, 960)):
-                    name = self.symbol(char, w, pen(draw(w))) if not i else self.put(f'{base}.mh{i}', w, ink(pen(draw(w))))
+                    name = self.symbol(char, w, nib(draw(w))) if not i else self.put(f'{base}.mh{i}', w, ink(nib(draw(w))))
                     base = base or name
                     records.append((name, w))
                 self.horiz[base] = records
                 end = 900 if up == '⏜' else 360
-                x = 'x', pen(f'M-60 {dict(zip("⏞⎴⏜⏠", (668, 680, 688, 682)))[up]} H260'), 200, 1, 1
-                parts = [('l', pen(left), end, 0, 1), x, ('r', pen(right), end, 1, 0)]
+                x = 'x', nib(f'M-60 {dict(zip("⏞⎴⏜⏠", (668, 680, 688, 682)))[up]} H260', 99999), 200, 1, 1
+                parts = [('l', nib(left, high=end-160), end, 0, 1), x, ('r', nib(right, 160), end, 1, 0)]
                 if middle:
-                    parts[2:2] = [('m', pen(middle), 560, 1, 1), x]
+                    parts[2:2] = [('m', nib(middle, 160, 400), 560, 1, 1), x]
                 self.joined(char, 'Horiz', None, parts)
 
         # Word and browsers place the label of a long arrow with these.
@@ -937,7 +1025,8 @@ class Design:
                     d += f' M{left+129} 840 L{left} 727' + (f' L{left+138} 616' if mark != '⃐' else '')
                 if mark == '̅':
                     d = f'M{left} 706 Q{-w*.5} 722 -24 716'
-                p = stroke(d, 48)
+                with sizes_of(mark):
+                    p = stroke(d, 48)
                 name = self.symbol(mark, 0, p) if not i else self.put(f'{records[0][0]}.mh{i}', 0, ink(p))
                 self.accent[name] = -w//2
                 records.append((name, w))
@@ -948,7 +1037,8 @@ class Design:
                 d = f'M{-w+24} 646 Q{-w*.72} 744 {-w*.48} 862 L-24 658'
                 if mark == '̃':
                     d = f'M{-w+24} 676 C{-w*.70} 924 {-w*.32} 516 -24 762'
-                name = self.put(f'{records[0][0]}.mh{len(records)}', 0, ink(stroke(d, 48)))
+                with sizes_of(mark):
+                    name = self.put(f'{records[0][0]}.mh{len(records)}', 0, ink(stroke(d, 48)))
                 self.accent[name] = -w//2
                 records.append((name, w))
         for mark in '⃗⃖⃡⃑⃐̅̄':
@@ -990,6 +1080,12 @@ class Design:
 
     def resized(self, source, scale, weight=54, scale_y=None):
         # An original drawing at another size, written with the same pen.
+        if stroke.pressed and source in self.lines:
+            # Thinning an enlarged outline would eat the light parts of its strokes.
+            size = scale, scale_y or scale
+            numbers = iter(range(10**6))
+            d = re.sub(r'-?[\d.]+', lambda n: f'{float(n[0])*size[next(numbers) % 2]:.1f}', self.lines[source])
+            return stroke(d, weight)
         path = self.outline(self.name(source)).transform(scale, 0, 0, scale_y or scale, 0, 0)
         return heavier(path, (weight-pen_width(path))/2)
 
@@ -999,6 +1095,7 @@ class Design:
         x, y = (glyph.xMin+glyph.xMax)/2+20*turnstile, (glyph.yMin+glyph.yMax)/2
         reach = max(268, (glyph.yMax-glyph.yMin)/2+34)*(.8 if turnstile else 1)
         lean = reach*.46+14
+        x -= 16*(stroke.pressed and source == '→')  # clear of the barb
         slash = stroke(f'M{x+lean} {y+reach} Q{x+8} {y+20} {x-lean} {y-reach}', 52)
         self.symbol(char, self.metrics[g][0], self.outline(g), slash)
 
@@ -1085,7 +1182,7 @@ class Design:
                 self.outline(self.name(source)).transform(scale, 0, 0, scale, 0, 0)
             left, low, right, high = path.bounds
             self.symbol(char, right-left+130, path.transform(1, 0, 0, 1, 65-left, 285-(low+high)/2))
-        arc = stroke('M392 372 Q470 260 432 116', 48)
+        arc = stroke('M384 382 Q474 250 424 74' if stroke.pressed else 'M392 372 Q470 260 432 116', 48)
         self.symbol('∡', self.metrics[self.name('∠')][0], self.outline(self.name('∠')), arc)
 
         # Circles and squares around an operator.
@@ -1093,7 +1190,7 @@ class Design:
         for char, d in {'⊘': 'M182 86 L584 486', '⊝': 'M246 280 L520 290', '⊜': 'M244 356 L522 362 M244 214 L522 220',
                         '⊚': 'M388 414 C214 414 210 158 380 158 C556 158 558 414 388 414 Z',
                         '⊛': 'M385 434 L379 136 M250 356 L516 214 M250 212 L514 360'}.items():
-            self.symbol(char, 766, ring, stroke(d, 52))
+            self.symbol(char, 766, ring, stroke(d, 52, joined=char == '⊘') if stroke.pressed else stroke(d, 52))
         square = 'M96 574 Q350 588 652 578 L660 8 Q350 -8 84 2 Z'
         for char, d in {'⊞': 'M372 578 L368 0 M92 284 L654 294', '⊟': 'M92 284 L654 294', '⊠': 'M96 574 L658 8 M652 578 L86 2',
                         '⊡': ''}.items():
@@ -1102,18 +1199,18 @@ class Design:
         self.symbol('☑', self.metrics[self.name('□')][0], self.outline(self.name('□')), stroke('M190 300 Q290 210 350 90 Q520 440 790 700', 56))
 
         # Unions, joins and coproducts at the same heights as ⨁.
-        heights, pen = (780, 1000, 1190, 1490), 60
+        heights, nib = (780, 1000, 1190, 1490), 60
         for char, source in zip('⋃⋂⋁⋀⨄⊎', '∪∩∨∧∪∪'):
             _, low, _, high = self.outline(self.name(source)).bounds
             def grown(h):
-                scale = (h-pen)/(high-low-58)
-                path = self.resized(source, scale, pen if h > 600 else 57)
+                scale = (h-nib)/(high-low-58)
+                path = self.resized(source, scale, nib if h > 600 else 57)
                 left, y0, right, y1 = path.bounds
                 path = path.transform(1, 0, 0, 1, 70-left, 285-(y0+y1)/2)
                 w, extra = right-left+140, []
                 if char in '⨄⊎':
                     r = h*.2
-                    extra = [stroke(f'M{w/2} {330-r} L{w/2+6} {330+r} M{w/2-r} 326 L{w/2+r} 334', pen if h > 600 else 52)]
+                    extra = [stroke(f'M{w/2} {330-r} L{w/2+6} {330+r} M{w/2-r} 326 L{w/2+r} 334', nib if h > 600 else 52)]
                 return w, ink(path, *extra)
             if char == '⊎':
                 self.put(self.map_char(char), *grown(high-low))
@@ -1121,14 +1218,14 @@ class Design:
                 self.sizes(char, heights, grown)
         for char in '⨆⨅':
             def boxed(h):
-                w, t, b = round(h*.72+150), 285+h/2-pen/2, 285-h/2+pen/2
+                w, t, b = round(h*.72+150), 285+h/2-nib/2, 285-h/2+nib/2
                 d = f'M104 {t} L88 {b} L{w-100} {b+14} L{w-84} {t+4}'
-                path = stroke(d, pen)
+                path = stroke(d, nib)
                 return w, ink(path if char == '⨆' else path.transform(-1, 0, 0, -1, w, 570))
             self.sizes(char, heights, boxed)
         def dotted(h):
-            r = (h-pen)/2
-            return h+120, ink(stroke(RING, pen/r).transform(r, 0, 0, r, h/2+60, 285),
+            r = (h-nib)/2
+            return h+120, ink(stroke(RING, nib/r).transform(r, 0, 0, r, h/2+60, 285),
                               stroke(f'M{h/2+56} 278 l8 16', 118+h*.03))
         self.sizes('⨀', heights, dotted)
         turned = []
@@ -1165,6 +1262,11 @@ class Design:
         self.symbol('↠', 900, arrow, head.transform(1, 0, 0, 1, -176, 0))
         self.symbol('↣', 900, cut(arrow, left=196), stroke('M58 456 Q124 384 200 312 Q126 242 66 172', 53))
         self.symbol('↪', 960, cut(arrow, left=150).transform(1, 0, 0, 1, 60, 0), stroke('M232 476 C36 494 26 306 214 313', 53))
+        if stroke.pressed:  # whole strokes again, where those were cut and butted together
+            point = lambda x: f'M{x-232} 510 Q{x-98} 424 {x} 338 Q{x-96} 224 {x-214} 137'
+            self.symbol('↠', 900, stroke(f'M69 314 Q360 304 838 338 {point(838)} M430 502 Q564 416 662 324 Q566 216 448 129', 53))
+            self.symbol('↣', 900, stroke(f'M200 312 Q440 306 838 338 {point(838)} M58 456 Q124 384 200 312 Q126 242 66 172', 53))
+            self.symbol('↪', 960, stroke(f'M232 476 C36 494 26 306 214 313 Q500 308 898 338 {point(898)}', 53))
         for char, source in zip('↞↢↩↤', '↠↣↪↦'):
             w = self.metrics[self.name(source)][0]
             self.symbol(char, w, self.outline(self.name(source)).transform(-1, 0, 0, 1, w, 0))
@@ -1173,17 +1275,18 @@ class Design:
         def slim(y, turn=False):
             p = stroke(f'M60 {y-5} Q450 {y+6} 838 {y} M688 {y+126} Q764 {y+54} 838 {y} Q756 {y-58} 694 {y-124}', 52)
             return p.transform(-1, 0, 0, 1, 900, 0) if turn else p
+        rows = (124, 446) if stroke.pressed else (146, 424)  # the inner barbs used to touch
         for char, turns in (('⇉', (0, 0)), ('⇇', (1, 1))):
-            self.symbol(char, 900, slim(424, turns[0]), slim(146, turns[1]))
+            self.symbol(char, 900, slim(rows[1], turns[0]), slim(rows[0], turns[1]))
         for char, turns in (('⇈', (0, 0)), ('⇊', (1, 1)), ('⇅', (0, 1)), ('⇵', (1, 0))):
-            self.symbol(char, 700, *(slim(y, t).transform(0, 1, 1, 0, 65, -165) for y, t in zip((146, 424), turns)))
+            self.symbol(char, 700, *(slim(y, t).transform(0, 1, 1, 0, 65, -165) for y, t in zip(rows, turns)))
 
         # Strike a relation with the slash of ≠, around its own centre.
         for char, source in zip('≢≁≄≇≉≮≯≰≱⊄⊅⊈⊉⊀⊁⋠⋡⋢⋣∌∄⊬⊭⊮⇍⇏⇎↚↛↮',
                                 '≡∼≃≅≈<>≤≥⊂⊃⊆⊇≺≻≼≽⊑⊒∋∃⊢⊨⊩⇐⇒⇔←→↔'):
             self.struck(char, source)
         for char, source in zip('⊊⊋', '⊆⊇'):
-            self.symbol(char, 600, self.outline(self.name(source)), stroke('M362 172 L236 -62', 50))
+            self.symbol(char, 600, self.outline(self.name(source)), stroke('M350 148 L236 -62' if stroke.pressed else 'M362 172 L236 -62', 50))
         self.symbol('∤', 330, stroke('M170 640 Q160 285 152 -70 M62 188 L262 392', 54))
         self.symbol('∦', 440, stroke('M172 640 Q160 285 152 -70 M306 640 Q294 285 286 -70 M66 178 L390 396', 54))
         for char, source, lift, bar in (('⊻', '∨', 70, 'M78 6 Q300 20 526 14'), ('⊼', '∧', -56, 'M78 626 Q300 640 526 634'),
@@ -1244,6 +1347,8 @@ class Design:
             '𝒴': (720, 'M80 540 C100 660 190 710 254 670 C320 610 190 390 246 310 C340 220 540 400 640 690 C600 380 530 60 400 -100 C300 -220 130 -220 130 -110 C150 0 360 40 560 180'),
             '𝒵': (700, 'M112 520 C130 700 290 710 400 660 C500 620 580 640 650 700 Q400 330 90 34 C200 110 300 90 390 40 C490 -20 590 -20 632 90'),
         }.items():
+            if stroke.pressed:  # a slanted end needs to start inside the bowl
+                d = d.replace('M346 634', 'M349 652')
             g = self.symbol(char, w, stroke(d, 55))
             self.accent[g], self.italic[g] = w//2+50, 0
 
@@ -1358,12 +1463,18 @@ class Design:
         greek = [chr(0x1d6e2+i) for i in range(58) if 0x1d6e2+i in self.font.getBestCmap()]+list('ΓΔΘΛΞΠΣΦΨΩ')
         marks = list('0123456789+−=±∓×÷⋅∗∘<>≤≥≠≈∼≡∈∉⊂⊆∪∩∧∨→←↔⇒∞∂∇∅!,.:;†‡⊗⊕⊥∥∣|()[]/ℏℓ⊙☉')
         glyphs = [self.name(c) for c in latin+italic+greek+marks]
+        # Growing a stroke of changing width leaves tiny teeth where curves join.
+        drawn = {self.name(c) for c in marks+list('𝑥ανρθςϵϑϕϖϱϰ𝛼𝜈𝜌𝜃𝜍𝜖𝜗𝜙𝜛𝜚𝜘𝜕𝛻')} if stroke.pressed else set()
+        drawn -= {self.name(c) for c in '023456789!,.:;/ℓ'}
         for g in dict.fromkeys(glyphs+list(self.dotless.values())+list(self.upright.values())):
             path = self.outline(g)
-            pen, small = min(62, max(52, pen_width(path))), []
+            nib, small = min(62, max(52, pen_width(path))), []
             for level, scale, weight in (('st', .72, 47), ('sts', .57, 42)):
-                grow = max(0, (weight/scale-pen)/2)
-                name = self.put(f'{g}.{level}', self.metrics[g][0]+2*grow, ink(heavier(path, grow).transform(1, 0, 0, 1, grow, 0)))
+                grow = max(0, (weight/scale-nib)/2)
+                thick = heavier(path, grow)
+                if g in drawn:
+                    thick = pen.smooth(thick)
+                name = self.put(f'{g}.{level}', self.metrics[g][0]+2*grow, ink(thick.transform(1, 0, 0, 1, grow, 0)))
                 if g in self.accent:
                     self.accent[name] = round(self.accent[g]+grow)
                 if g in self.italic:
@@ -1404,6 +1515,101 @@ class Design:
                 names.setName(text, name, 3, 1, lang)
         self.font['OS/2'].fsType = 0
 
+    def step25(self):
+        """Pressure. The strokes themselves come from pen.py; see stroke()."""
+
+    def step26(self):
+        # Function names and units as one drawing: the original letters, set as
+        # close as a hand writes them and joined where it would not lift.
+        names, letter, classes = [], lambda c: self.outline(self.name(c)), self.font['GDEF'].table.GlyphClassDef.classDefs
+        pairs = [s for lookup in self.font['GPOS'].table.LookupList.Lookup for s in lookup.SubTable]
+        for word in words.WORDS:
+            with sizes_of(word):
+                parts, width = words.compose(word, letter, lambda c: self.metrics[self.name(c)][0], stroke)
+            g = self.put('_'.join(self.name(c) for c in word), width, ink(*parts))
+            self.accent[g] = round(width/2)
+            classes[g] = 2
+            names.append(([self.name(c) for c in word], g))
+            # A quote or comma stands as close as it does to the letter there.
+            for table in pairs:
+                for row in table.PairSet:
+                    for record in [r for r in row.PairValueRecord if r.SecondGlyph == self.name(word[0])]:
+                        record = copy(record)
+                        record.SecondGlyph = g
+                        row.PairValueRecord.append(record)
+                if self.name(word[-1]) in table.Coverage.glyphs:
+                    table.PairSet.append(deepcopy(table.PairSet[table.Coverage.glyphs.index(self.name(word[-1]))]))
+                    table.Coverage.glyphs.append(g)
+            for a, b in (('μ', 'µ'), ('Ω', '\u2126')):  # the same letters as unit signs
+                if a in word:
+                    names.append(([self.name(c) for c in word.replace(a, b)], g))
+            # Upright under ss02 and heavier in scripts, like single letters.
+            left, _, right, _ = self.outline(g).bounds
+            path = self.outline(g).transform(1, 0, -.19, 1, 0, 0)
+            a, _, b, _ = path.bounds
+            up = self.upright[g] = self.put(f'{g}.up', width+b-a-right+left, ink(path.transform(1, 0, 0, 1, left-a, 0)))
+            self.accent[up] = round(left+(b-a)/2)
+            for source in (g, up):
+                path, self.scripts[source] = self.outline(source), []
+                for level, scale, weight in (('st', .72, 47), ('sts', .57, 42)):
+                    grow = max(0, (weight/scale-57)/2)
+                    self.scripts[source].append(self.put(f'{source}.{level}', self.metrics[source][0]+2*grow,
+                                                         ink(heavier(path, grow).transform(1, 0, 0, 1, grow, 0))))
+        # Programs that split a line by script set μ (Greek) and m (Latin) apart
+        # and join only the micro sign, so μ alone needs its script sizes too.
+        for g in dict.fromkeys(self.name(c) for c in 'μµ'):
+            if g not in self.scripts:
+                self.scripts[g] = [self.put(f'{g}.{level}', self.metrics[g][0]+2*grow,
+                                            ink(heavier(self.outline(g), grow).transform(1, 0, 0, 1, grow, 0)))
+                                   for level, grow in (('st', (47/.72-57)/2), ('sts', (42/.57-57)/2))]
+        latin = [g for cp, g in self.cmap.items() if unicodedata.name(chr(cp), '').startswith('LATIN')
+                 and unicodedata.category(chr(cp))[0] == 'L' and cp < 0x2000]
+        latin += [g for cp, g in self.font.getBestCmap().items() if 0xc0 <= cp < 0x250 and unicodedata.category(chr(cp))[0] == 'L']
+        self.ligatures = words.rules(names, dict.fromkeys(latin+[self.name(c) for c in 'μΩ']))
+
+    def rewrite(self):
+        # The official font has these symbols, but in one even width unlike its
+        # letters. Same shapes and widths, written by the pen of round 25 before
+        # the other rounds build on them.
+        for char, (w, d) in {
+            '<': (500, 'M436 539 Q290 428 88 292 Q262 172 437 54'), '≪': (750, 'M470 542 Q325 432 118 292 Q290 176 462 57 M668 541 Q522 430 318 292 Q492 174 664 55'),
+            '∞': (900, 'M642 474 C560 400 380 168 214 165 C60 170 90 430 246 436 C400 436 500 168 672 163 C790 170 830 400 708 444'),
+            '∝': (800, 'M694 468 C560 410 400 168 214 165 C60 170 90 430 246 436 C400 430 480 180 734 162'),
+            '∂': (600, 'M206 636 C330 660 450 560 465 360 C474 170 380 -12 232 4 C120 20 120 230 218 306 Q280 356 368 374'),
+            '∇': (600, 'M106 517 Q300 506 506 522 Q460 392 357 190 Q322 110 302 12 Q284 70 250 120 Q120 340 108 508'),
+            '∪': (600, 'M113 540 C128 250 160 70 300 66 C430 62 452 240 486 540'), '∩': (600, 'M114 64 C138 330 186 536 306 540 C430 536 450 330 487 66'),
+            '⊂': (700, 'M586 498 C330 470 100 440 102 308 C112 130 370 124 588 122'), '⊃': (700, 'M102 478 C380 476 570 430 588 292 C588 170 360 132 104 102'),
+            '⊆': (600, 'M458 526 C280 530 94 500 95 360 C104 220 300 214 484 226 M94 56 Q300 62 500 60'),
+            '∋': (700, 'M100 476 C360 478 580 430 597 330 C604 200 380 130 106 102 M70 290 Q320 300 584 304'),
+            '∧': (600, 'M88 84 Q230 330 300 562 Q380 320 512 84'), '∨': (600, 'M90 562 Q220 330 302 84 Q400 330 512 562'),
+            '→': (900, 'M69 314 Q360 304 838 338 M606 510 Q740 424 838 338 Q742 224 624 137'),
+            '←': (900, 'M840 325 Q500 312 68 330 M297 508 Q166 412 68 330 Q176 218 290 130'),
+            '↔': (900, 'M50 312 Q400 318 850 322 M626 506 Q744 424 852 322 Q750 220 634 130 M273 498 Q146 408 48 314 Q150 206 266 120'),
+            '↕': (900, 'M452 724 Q460 360 452 -82 M256 506 Q366 610 452 728 Q546 612 632 500 M268 140 Q366 34 452 -84 Q556 32 642 150'),
+            '⇒': (900, 'M92 427 L736 428 M82 223 L738 234 M576 572 Q710 470 832 344 Q734 206 608 84'),
+            '⇔': (900, 'M138 425 L764 428 M136 221 L764 233 M604 570 Q742 470 860 344 Q760 206 636 84 M294 572 Q160 470 42 342 Q140 206 262 84'),
+            '↗': (900, 'M158 62 Q400 330 716 596 M434 570 Q580 590 718 598 Q706 450 694 302'), '↘': (900, 'M160 602 Q400 330 716 66 M690 362 Q710 210 718 64 Q580 84 428 94'),
+            '≡': (600, 'M96 406 Q300 418 506 418 M102 266 L494 271 M97 116 L506 120'), '∼': (700, 'M113 208 C160 330 210 380 268 362 C360 330 400 216 490 209 C560 214 576 290 584 370'),
+            '∽': (600, 'M56 320 C120 240 190 232 256 254 C340 300 470 372 552 254'), '~': (600, 'M40 252 C100 320 160 340 246 318 C340 270 440 200 546 322'),
+            '∠': (600, 'M424 470 Q290 330 128 152 Q310 160 502 153'), '⊥': (700, 'M362 602 Q348 360 346 110 M70 105 Q340 106 628 111'),
+            '△': (900, 'M446 582 Q330 330 162 58 Q440 54 738 60 Q600 330 450 578'), '▽': (900, 'M162 534 Q450 528 738 534 Q600 290 450 8 Q330 270 166 528'),
+            '▷': (900, 'M228 578 Q500 440 754 300 Q500 130 228 2 Q222 300 232 572'), '◇': (900, 'M450 655 L100 300 L450 -52 L802 300 Z'), '□': (900, 'M190 540 L712 544 L710 54 L192 52 Z'),
+            '¬': (800, 'M112 310 Q390 314 674 330 Q676 230 670 138'),
+            '○': (900, 'M450 632 C270 630 146 480 146 320 C146 120 270 -14 450 -12 C650 -6 754 130 752 320 C750 520 640 634 450 632 Z'),
+        }.items():
+            self.lines[char] = d
+            path = stroke(d, 53 if char in '→←↔↕⇒⇔↗↘' else 54 if char in '△▽▷◇□○' else 58)
+            self.symbol(char, w, path)
+            if char in '∂∇':  # the slanted form that Typst and LaTeX put into formulas
+                self.symbol('𝜕' if char == '∂' else '𝛻', w+60, path.transform(1, 0, .12, 1, 0, 0))
+            twin = dict(zip('<≪⊆↗↘▷', '>≫⊇↖↙◁')).get(char)
+            if twin:
+                self.symbol(twin, w, path.transform(-1, 0, 0, 1, w, 0))
+        dots = lambda d: stroke(d, 94)
+        self.symbol('≒', 650, stroke('M116 370 Q330 380 540 364 M102 227 L538 232', 58), dots('M168 515 l5 14 M453 68 l5 14'))
+        self.symbol('∴', 700, dots('M178 203 l5 14 M505 200 l5 14 M328 500 l5 14'))
+        self.symbol('∵', 700, dots('M178 490 l5 14 M500 492 l5 14 M340 205 l5 14'))
+
     def finish(self):
         # Combining marks carry no width and are skipped by kerning.
         classes = self.font['GDEF'].table.GlyphClassDef.classDefs
@@ -1417,11 +1623,14 @@ class Design:
 
     def export(self, stage):
         f = self.font
+        stroke.pressed = stage >= 25
+        if stroke.pressed:
+            self.rewrite()
         for n in range(1, stage+1):
             getattr(self, f'step{n:02}')()
         # Browsers shape formulas as ordinary text. There ss01 selects the
         # real backslash and accents that stand on their own.
-        for tag, mapping, only in (('ccmp', self.only_math, 'math'), ('dtls', self.dotless, None),
+        for tag, mapping, only in (('liga', self.ligatures, None), ('ccmp', self.only_math, 'math'), ('dtls', self.dotless, None),
                                    ('ss01', self.only_web, None), ('ss02', self.upright, None),
                                    ('tnum', self.tabular, None), ('ssty', self.scripts, None)):
             if mapping:
@@ -1448,15 +1657,17 @@ class Design:
         if 'DSIG' in f:
             del f['DSIG']
         f['OS/2'].recalcUnicodeRanges(f)
+        if self.ligatures:
+            f['OS/2'].usMaxContext = maxCtxFont(f)
         f.save(TARGET)
 
 
 LAST = len([k for k in vars(Design) if k[:4] == 'step' and k[4:].isdigit()])
 SHEETS = {15: 'quantum-proof', 19: 'chemistry-proof', 20: 'bold-proof', 21: 'stretch-proof', 22: 'coverage-proof',
-          23: 'texture-proof'}
+          23: 'texture-proof', 25: 'pressure-proof', 26: 'words-proof'}
 DOCS = ('example', 'proof', 'marks', 'quantum', 'quantum-proof', 'chemistry',
         'chemistry-proof', 'science', 'science-proof', 'bold-proof', 'stretch-proof', 'coverage-proof',
-        'texture-proof')
+        'texture-proof', 'pressure-proof', 'words-proof')
 
 def compile_typst(source, output, stage):
     path, face = (TARGET.parent, FAMILY) if stage else (Path('.'), 'KCC-Sonkeechung Fill2 Math')
@@ -1499,9 +1710,29 @@ def validate():
         return pen_width(path)
     for bold, regular in zip('𝐀𝐚𝐱𝟎𝟏𝑨𝒂𝒙𝛂𝛎𝛒𝛉𝜶', 'Aax01𝐴𝑎𝑥ανρθ𝛼'):
         assert 22 < nib(bold)-nib(regular) < 38, bold
+    # Added strokes swell and thin about as much as the original ones do.
+    for char, side in (('−', 0), ('=', 0), ('≡', 0), ('⊢', 0), ('|', 1), ('‖', 1), ('⟶', 0)):
+        path = pathops.Path()
+        glyphs[after[ord(char)]].draw(path.getPen())
+        path = path.transform(0, 1, 1, 0, 0, 0) if side else path
+        left, _, right, _ = path.bounds
+        rows = [section(path, left+(right-left)*(.2+.01*k)) for k in range(41)]
+        for k in range(min(map(len, rows))):
+            widths = [row[k][1]-row[k][0] for row in rows]
+            middle = sum(widths)/len(widths)
+            assert max(widths)-min(widths) > .05*middle and .8*middle < min(widths) and max(widths) < 1.3*middle, (char, widths)
+    kern = result['GPOS'].table.LookupList.Lookup[1].SubTable[0]
+    spaces = [{r.SecondGlyph: r.Value1.XAdvance for r in kern.PairSet[kern.Coverage.glyphs.index(g)].PairValueRecord}
+              for g in ('m', 'k_m')]
+    assert spaces[0] == spaces[1]
     assert result['glyf']['.notdef'].numberOfContours and after[ord('⊙')] != after[ord('◉')]
     features = {r.FeatureTag for r in result['GSUB'].table.FeatureList.FeatureRecord}
-    assert {'dtls', 'ssty', 'sups', 'subs', 'ss01', 'ss02', 'tnum'} <= features
+    assert {'liga', 'dtls', 'ssty', 'sups', 'subs', 'ss01', 'ss02', 'tnum'} <= features
+    # A joined word takes no more room than its letters and comes in all styles.
+    for word in words.WORDS:
+        g = '_'.join(after[ord(c)] for c in word)
+        assert result['hmtx'][g][0] < 1.02*sum(result['hmtx'][after[ord(c)]][0] for c in word), word
+        assert all(result['glyf'][g+kind].numberOfContours for kind in ('', '.up', '.st', '.sts', '.up.st', '.up.sts')), word
     assert len({result['hmtx'][f'{after[ord(c)]}.tf'][0] for c in '0123456789'}) == 1
     arrows = variants(m.MathVariants, 'Horiz')
     assert all(len(arrows[after[ord(ch)]]) == 6 for ch in '⇄⇆⇋⇌⇀⇁↼↽⟶⟵⟷')

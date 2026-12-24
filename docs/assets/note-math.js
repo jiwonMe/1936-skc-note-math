@@ -25,6 +25,30 @@ const noteMath = (() => {
     return greeks && i >= 0 ? String.fromCodePoint(greeks + i) : char;
   }
   return root => {
+    // KaTeX writes \mathrm{km} letter by letter, but only whole words are joined.
+    for (const mi of root.querySelectorAll('mi[mathvariant="normal"]')) {
+      const before = mi.previousElementSibling;
+      if (!before?.matches('mi[mathvariant="normal"]') || !/^[A-Za-zµ]+$/.test(before.textContent) || !/^[A-Za-z]$/.test(mi.textContent)) continue;
+      before.textContent += mi.textContent;
+      mi.remove();
+    }
+    // The thin space between a function name and its argument, as in TeX. In
+    // x_{\max} KaTeX makes the invisible sign a third part of the subscript,
+    // and browsers then show no subscript at all.
+    const scripts = 'msub, msup, msubsup, munder, mover, munderover';
+    for (const mo of root.querySelectorAll('mo:not([rspace])')) {
+      if (mo.textContent !== '\u2061') continue;
+      const row = mo.parentElement, whole = row.parentElement;
+      if (row.matches(`${scripts}, mfrac, mroot`)) { mo.remove(); continue; }
+      // In \lim_{x} the argument comes after the limit, not after the name.
+      const limits = !mo.nextElementSibling && whole.matches(scripts) && whole.firstElementChild === row;
+      const next = (limits ? whole : mo).nextElementSibling;
+      if (!next || next.localName === 'mspace' || /^[(\[{⟨|∣‖]/.test(next.textContent)) continue;
+      if (!limits) { mo.setAttribute('rspace', '0.1667em'); continue; }
+      const space = document.createElementNS(mo.namespaceURI, 'mspace');
+      space.setAttribute('width', '0.1667em');
+      whole.after(space);
+    }
     for (const el of root.querySelectorAll('[mathvariant]')) {
       const variant = el.getAttribute('mathvariant');
       if (!starts[variant] || el.children.length) continue;

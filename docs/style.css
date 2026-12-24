@@ -102,7 +102,7 @@ body>.ML__keyboard{--keyboard-toolbar-background-hover:#80808033}
 #copy-latex:disabled{opacity:.4;cursor:default}
 .caption{color:var(--sub);font-size:15px;margin-top:20px}.caption a{margin-left:12px;white-space:nowrap}
 .pad{border-block:1px solid var(--line);padding:16px 0}
-textarea{display:block;width:100%;resize:none;border:0;padding:0;margin:0;background:repeating-linear-gradient(transparent 0 calc(1.7em - 1px),var(--line) calc(1.7em - 1px) 1.7em);color:var(--ink);caret-color:var(--red);font:40px/1.7 var(--hand);outline:none;min-height:2lh;max-height:60vh}
+textarea{display:block;width:calc(100% + .12em);resize:none;border:0;padding:0 0 0 .12em;margin:0 0 0 -.12em;background:repeating-linear-gradient(transparent 0 calc(1.7em - 1px),var(--line) calc(1.7em - 1px) 1.7em) content-box;color:var(--ink);caret-color:var(--red);font:40px/1.7 var(--hand);outline:none;min-height:2lh;max-height:60vh}
 .pad:focus-within{border-color:var(--sub)}
 #try .samples{margin-top:20px}
 .controls{display:flex;align-items:center;gap:16px;font-size:16px;color:var(--sub)}.controls input{width:160px;accent-color:var(--red)}.controls output{min-width:3em;font-variant-numeric:tabular-nums}
