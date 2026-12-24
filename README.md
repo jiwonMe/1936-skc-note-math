@@ -198,8 +198,17 @@ for f in dist/*.pdf; do pdffonts "$f"; done   # Poppler로 대체 폰트 확인
 
 ## 웹 페이지
 
-GitHub Pages는 `main` 브랜치의 [docs](docs/)를 게시합니다. [MathLive](https://mathlive.io/)에서 입력한 수식을 MathML로 변환해 이 폰트로 미리 보여 줍니다. 브라우저의 조판은 Typst와 다를 수 있습니다. 문장 입력과 크기 조절도 지원하며, 수식 견본은 [Typst 원본](specimens.typ)으로 만든 SVG를 사용합니다. 시스템 테마를 따르고 직접 선택한 모드는 브라우저에 저장합니다.
+GitHub Pages는 `main` 브랜치의 [docs](docs/)를 게시합니다. 소개 페이지는 스크롤에 맞춰 획을 하나씩 그리고 그 사이로 카메라를 움직입니다. 그리는 코드는 [stage.js](docs/stage.js) 하나이며 외부 라이브러리를 쓰지 않습니다. 동작 줄이기를 켜면 장면마다 완성된 그림 한 장을 보여 주고, 스크립트를 쓸 수 없으면 글과 [Typst 견본](specimens.typ)만 남습니다.
+
+획은 [strokes.py](site/strokes.py)가 [Typst로 조판한 글자](site/stage.typ)와 [선화](site/)를 중심선으로 바꿔 만듭니다. 나무 선화는 이미지 생성 도구로 그렸습니다. 본문 명조는 [고운바탕](https://github.com/yangheeryu/Gowun-Batang)(SIL OFL)에서 페이지에 쓰인 글자만 추린 것이라 글을 고치면 다시 만들어야 합니다.
+
+```sh
+uv run site/strokes.py                        # docs/assets/strokes.json
+uv run site/serif.py GowunBatang-Regular.ttf  # docs/assets/serif.woff2
+```
+
+수식 입력에는 [MathLive](https://mathlive.io/)를 쓰고, 결과는 KaTeX로 MathML로 바꿔 이 폰트로 보여 줍니다. 브라우저의 조판은 Typst와 다를 수 있습니다. 테마는 시스템 설정을 따르며 직접 고른 모드는 브라우저에 저장합니다.
 
 ## 저작자 표시
 
-원작: [KCC 손기정체](https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13305046&menuNo=200023) © 2022 한국저작권위원회 · CCL 저작자표시. 수식 글리프와 조판 정보를 수정한 비공식 파생 서체입니다. [출처와 변경 사항](NOTICE.md)을 확인해 주세요.
+원작: [KCC 손기정체](https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13305046&menuNo=200023) © 2022 한국저작권위원회. 수식 글리프와 조판 정보를 수정한 비공식 파생 서체입니다. [출처와 이용 조건, 변경 사항](NOTICE.md)을 확인해 주세요.

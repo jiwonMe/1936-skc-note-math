@@ -25,7 +25,7 @@ Mathematics is the joy of finding patterns.`, `α β γ δ ε θ λ μ π ρ σ 
 ℕ ⊂ ℤ ⊂ ℚ ⊂ ℝ ⊂ ℂ    ∅ ∈ ∉ ∩ ∪ ≠ ≤ ≥ ± × ÷`, `대기 화학 : CH₄ + H₂O ⇌ CO + 3H₂
 이온과 수화물 : NH₄⁺   SO₄²⁻   CuSO₄·5H₂O`];
 function layout() {
-  document.querySelector('output').value = size.value + 'px';
+  document.querySelector('#try output').value = size.value + 'px';
   sample.style.fontSize = size.value + 'px';
   sample.style.height = 'auto';
   sample.style.height = sample.scrollHeight + 'px';
@@ -49,7 +49,7 @@ layout();
 const copy = document.querySelector('#copy-code');
 let timer;
 copy.addEventListener('click', async () => {
-  const code = document.querySelector('code');
+  const code = document.querySelector('#usage');
   const label = copy.querySelector('span');
   try {
     await navigator.clipboard.writeText(code.textContent);
