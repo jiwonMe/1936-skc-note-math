@@ -1,8 +1,8 @@
 @font-face{font-family:'Note Serif';src:url(assets/serif.woff2) format('woff2');font-display:swap}
-:root{color-scheme:light;--paper:#dad5c9;--raised:#e2ded3;--sunk:#cfc9bb;--ink:#292721;--sub:#4a463e;--line:#29272126;--clay:#7f3b2b;--mark:#7f3b2b2e;--moon:block;--sun:none;--ease:cubic-bezier(.22,1,.36,1);
+:root{color-scheme:light;--paper:#dad5c9;--raised:#e2ded3;--sunk:#cfc9bb;--ink:#292721;--sub:#4a463e;--line:#29272126;--clay:#7f3b2b;--mark:#7f3b2b2e;--grid:#5a6a7226;--moon:block;--sun:none;--ease:cubic-bezier(.22,1,.36,1);
   --serif:'Note Serif','Apple SD Gothic Neo',serif;--hand:'1936 SKC Note Math',sans-serif;--gutter:clamp(24px,7.4vw,128px);--low:clamp(40px,9vh,96px);--invert:0}
-:root[data-theme=dark]{color-scheme:dark;--paper:#1f1d1a;--raised:#282622;--sunk:#191715;--ink:#d9d3c5;--sub:#aaa293;--line:#d9d3c521;--clay:#c98a76;--mark:#c98a7633;--moon:none;--sun:block;--invert:1}
-@media(prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;--paper:#1f1d1a;--raised:#282622;--sunk:#191715;--ink:#d9d3c5;--sub:#aaa293;--line:#d9d3c521;--clay:#c98a76;--mark:#c98a7633;--moon:none;--sun:block;--invert:1}}
+:root[data-theme=dark]{color-scheme:dark;--paper:#1f1d1a;--raised:#282622;--sunk:#191715;--ink:#d9d3c5;--sub:#aaa293;--line:#d9d3c521;--clay:#c98a76;--mark:#c98a7633;--grid:#93a3ad1c;--moon:none;--sun:block;--invert:1}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;--paper:#1f1d1a;--raised:#282622;--sunk:#191715;--ink:#d9d3c5;--sub:#aaa293;--line:#d9d3c521;--clay:#c98a76;--mark:#c98a7633;--grid:#93a3ad1c;--moon:none;--sun:block;--invert:1}}
 *{box-sizing:border-box}
 body,h1,h2,p,ul,figure,pre{margin:0}
 body{background:var(--paper);color:var(--ink);font:17px/1.75 var(--serif);word-break:keep-all;overflow-wrap:break-word}
@@ -33,7 +33,8 @@ html:not(.filmed) [data-scene=cover]{padding-top:136px}
 html:not(.filmed) .text+.text{margin-top:48px}
 html:not(.filmed) .lead{margin-top:16px}
 .lead{font-size:clamp(20px,1.7vw,25px);line-height:1.6}
-h1{font:400 clamp(44px,8vw,104px)/1.15 var(--hand)}
+h1{font:400 clamp(40px,7vw,92px)/1.2 var(--hand)}
+.series{font-size:clamp(15px,3.6vw,46px);margin-top:.4em}.series math{display:inline-block}
 h2{font:400 clamp(25px,2.35vw,36px)/1.42 var(--serif);letter-spacing:-.02em;text-wrap:balance}
 .text p{margin-top:16px;color:var(--sub);font-size:clamp(16px,1.2vw,18px)}
 .text{max-width:27em}
@@ -50,7 +51,7 @@ h2{font:400 clamp(25px,2.35vw,36px)/1.42 var(--serif);letter-spacing:-.02em;text
 .filmed .hold{position:sticky;top:0;height:0}
 .filmed .last{height:calc((var(--long) + 1)*100vh);height:calc((var(--long) + 1)*100lvh)}
 .filmed .last .hold{height:100vh;height:100svh}
-.filmed h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.filmed :is(h1,.series){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .filmed .beat{position:absolute;left:var(--gutter);bottom:calc(var(--low) - 100vh);bottom:calc(var(--low) - 100svh);opacity:0;pointer-events:none}
 .filmed .last .beat{bottom:var(--low)}
 .filmed .foot{right:var(--gutter);display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
@@ -60,7 +61,9 @@ h2{font:400 clamp(25px,2.35vw,36px)/1.42 var(--serif);letter-spacing:-.02em;text
 #clock{position:absolute;right:var(--gutter);bottom:calc(var(--low) + 100lvh - 100svh);opacity:0;color:var(--ink);font:clamp(24px,2.5vw,38px)/1.2 var(--hand);font-feature-settings:'tnum';text-align:right}
 #clock b{font-weight:400}#clock time{display:block;color:var(--clay)}
 
-/* The working part of the page. */
+/* The working part of the page, on the same squared paper. */
+main{background:linear-gradient(var(--grid) 1px,#0000 1px) 0 0/32px 32px,linear-gradient(90deg,var(--grid) 1px,#0000 1px) calc(50% - 16px) 0/32px 32px}
+.filmed .story{background:var(--paper)}.filmed #formula{background:linear-gradient(var(--paper),#0000 200px)}
 .block{padding:clamp(72px,11vh,128px) var(--gutter) 0}
 .head{display:flex;align-items:baseline;justify-content:space-between;gap:12px 40px;flex-wrap:wrap;margin-bottom:28px}
 .head p{color:var(--sub);max-width:32em}
@@ -104,14 +107,13 @@ figcaption{margin-top:16px;color:var(--sub)}
 .code button{position:absolute;right:20px;top:16px;display:flex;align-items:center;gap:8px;font-size:15px;color:var(--sub)}.code button:hover{color:var(--ink)}.code .icon{width:16px;height:16px}
 pre{overflow:auto;padding:32px;font:15px/1.8 ui-monospace,Menlo,Consolas,monospace}
 footer{margin-top:clamp(80px,13vh,144px);padding:32px var(--gutter) 56px;border-top:1px solid var(--line);color:var(--sub);font-size:15px;display:grid;gap:12px}
-footer p{max-width:58em}footer a+a{margin-left:16px}footer p:last-child a+a{margin-left:0}.sign{color:var(--ink)}.sign a:first-child{margin-right:16px}
+footer p{max-width:58em}.sign{color:var(--ink)}.sign a:first-child{margin-right:16px}
 
 @media(max-width:760px){
   body{font-size:16px}
   html{scroll-padding-top:56px}
   header{height:56px;gap:12px;font-size:15px}.brand{font-size:15px}nav a+a{display:none}.tools>*{width:36px}
   :root{--low:36px}
-  .filmed .foot{display:block}.filmed .foot .actions{margin-top:20px}
   #clock{top:72px;bottom:auto}
   .filmed .text{right:var(--gutter)}
   .toolbar{padding:8px 16px;gap:0 14px;font-size:15px}math-field{font-size:20px;padding:12px}#result{padding:20px 16px}
@@ -121,4 +123,6 @@ footer p{max-width:58em}footer a+a{margin-left:16px}footer p:last-child a+a{marg
   .caption a{margin-left:0;margin-right:12px}
   pre{padding:56px 20px 24px;font-size:13px}
 }
+@media(max-width:760px) and (orientation:portrait){.filmed .foot{display:block}.filmed .foot .actions{margin-top:20px}}
+@media(max-height:480px){:root{--low:24px}.lead{font-size:16px}.button{height:40px;padding:0 18px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

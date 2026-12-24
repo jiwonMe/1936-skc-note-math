@@ -9,7 +9,12 @@
   ("28", "1:35:29"), ("31", "1:46:20"), ("35", "2:01:11"), ("37", "2:08:33"), ("40", "2:19:40"),
 )
 #let items = (
-  t1936: [1936], tskc: [SKC], tnote: [Note], tmath: [Math],
+  // The title: a pen stroke z(t) is a sum of circles, its Fourier series.
+  every: [모든 획은], circle: [원], sum: [의 합이다],
+  series: $ z(t) = sum_(n=-infinity)^infinity (integral_0^1 z(s) e^(-2 pi i n s) dif s) e^(2 pi i n t) $,
+  // The same in two lines, for portrait screens.
+  seriesA: $ z(t) = sum_(n=-infinity)^infinity c_n e^(2 pi i n t) $,
+  seriesB: $ c_n = integral_0^1 z(s) e^(-2 pi i n s) dif s $,
   integral: $ integral_0^T v(t) dif t = 42.195 "km" $,
   total: $ T = #[2:29:19.2] $,
   sheet1: [이차방정식 $a x^2 + b x + c = 0$의],

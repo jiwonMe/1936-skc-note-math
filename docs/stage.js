@@ -1,6 +1,6 @@
 // One long sheet, written stroke by stroke as the reader scrolls, and filmed
 // by a camera that flies past it. Plain canvas: every point is projected here,
-// and nothing is shaded or shadowed. The strokes come from site/strokes.py,
+// nothing is shaded or shadowed, and depth shows as focus. The strokes come from site/strokes.py,
 // the running times from olympedia.org/results/58231.
 const film = document.querySelector('#film');
 const root = document.documentElement;
@@ -17,8 +17,8 @@ const times = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 
 const INKS = {
-  light: { ink: '#292721', clay: '#7f3b2b', slate: '#4b5a63', sage: '#525e49', ochre: '#7a6130' },
-  dark: { ink: '#d9d3c5', clay: '#c98a76', slate: '#93a3ad', sage: '#98a58c', ochre: '#bfa167' },
+  light: { ink: '#292721', clay: '#7f3b2b', slate: '#4b5a63', sage: '#525e49', ochre: '#7a6130', grid: '#5a6a72' },
+  dark: { ink: '#d9d3c5', clay: '#c98a76', slate: '#93a3ad', sage: '#98a58c', ochre: '#bfa167', grid: '#93a3ad' },
 };
 const FIELDS = {
   light: { cover: '#d6d1c4', course: '#bac0bb', lead: '#b4babd', integral: '#cbc5b7', note: '#d9d4c8', bracket: '#c9bbad', oak: '#b9bfab', paper: '#dad5c9' },
@@ -38,7 +38,7 @@ const leadAt = km => km / KM * FINISH - secondsAt(km);
 
 const LENGTH = 1300, UNIT = LENGTH / KM;
 const at = km => km * UNIT;
-const TITLE = 8, LEAD = 1.05, START = 82;
+const LEAD = 1.05, START = 82;
 
 class Drawing {
   // A plane in space (origin, right, up) and strokes on it: x, y, pen radius.
@@ -75,6 +75,14 @@ class Drawing {
   place(x, y) { return add(this.o, add(times(this.r, x), times(this.u, y))); }
 }
 
+// Squared paper: a plane like a Drawing, ruled in squares, from its corner
+// (x, y) to the opposite one. It thins out between two distances from the lens.
+class Grid {
+  constructor({ o, r = X, u = Y, cell, line, area, veil }) {
+    Object.assign(this, { o, r, u, cell, line, area, veil, to: 0, light: 0 });
+  }
+}
+
 function build(source) {
   const all = [];
   const make = options => { const d = new Drawing(options); all.push(d); return d; };
@@ -104,13 +112,21 @@ function build(source) {
   };
 
   const W = {};
-  // The title lies on the ground before the start, for a camera above it.
-  const flat = { r: X, u: times(Z, -1), gap: 2 };
-  W.title = ['t1936', 'tskc', 'tnote', 'tmath'].map((name, i) => {
-    const d = write(name, TITLE, 0, 0, { ...flat, tint: i ? 'ink' : 'clay' });
-    d.w = width(name, TITLE);
-    return d;
+  // The title lies on the ground before the start, for a camera above it: one
+  // setting for wide screens, and one in four lines for portrait ones.
+  const flat = (x, z) => ({ r: X, u: times(Z, -1), o: [x, 0, z] });
+  const setting = rows => rows.flatMap(({ k, z, words }) => {
+    // Every line is centred. The space after the first two words is drawn here.
+    const gap = name => name === 'every' ? .3 * k : 0;
+    let x = -words.reduce((sum, w, i) => sum + width(w, k) + (words[i + 1] ? gap(w) : 0), 0) / 2;
+    return words.map(name => {
+      const d = write(name, k, 0, 0, { ...flat(x, z), gap: k * .16, tint: name === 'circle' ? 'clay' : 'ink' });
+      x += width(name, k) + gap(name);
+      return d;
+    });
   });
+  W.wide = setting([{ k: 4.7, z: 98.6, words: ['every', 'circle', 'sum'] }, { k: 2.62, z: 108.4, words: ['series'] }]);
+  W.tall = setting([{ k: 4.7, z: 91.6, words: ['every'] }, { k: 4.7, z: 97.6, words: ['circle', 'sum'] }, { k: 2.3, z: 105.6, words: ['seriesA'] }, { k: 2.1, z: 111.8, words: ['seriesB'] }]);
 
   // The course: one stroke from under the title to the finish, in lengths of
   // fifty units so that only the near ones are projected.
@@ -176,9 +192,6 @@ function build(source) {
   const lean = .3, side2 = [-Math.sin(lean), 0, -Math.cos(lean)], tilt = [.12 * Math.cos(lean), .993, -.12 * Math.sin(lean)];
   W.sheet = { o: [-150, 6, -1480], r: side2, u: tilt };
   const paper = { ...W.sheet };
-  W.rules = make({ ...paper, tint: 'slate', gap: 0 });
-  for (let i = 0; i < 8; i++) line(W.rules, [-70, i * 11], [70, i * 11], .045, 6);
-  W.rules.close();
   W.lineA = write('sheet1', 6.6, -56, 68.4, { ...paper, gap: 2.4 });
   W.lineB = write('sheet2', 6.6, -56, 57.4, { ...paper, gap: 2.4 });
   W.roots = write('roots', 7.6, -36, 28, { ...paper, gap: 2.8 });
@@ -206,17 +219,22 @@ function build(source) {
   // The sapling that was brought home. It grows from the pot upward.
   W.oak = write('oak', 38, -source.oak.w * .019, 0, { o: [0, 10, -2400], tint: 'sage', grow: true, min: .7 });
   W.all = all;
-  // Portrait screens get the title in four lines, and labels where they fit.
+
+  // The paper everything is written on. One kilometre is one square on the
+  // graph behind the pace curve.
+  const ground = { r: X, u: times(Z, -1) }, back = D.at[2] - 15 * D.step - 46, low = D.at[1] - 64;
+  W.grids = {
+    road: new Grid({ ...ground, o: [0, 0, 0], cell: 3, line: .05, veil: [210, 60] }),
+    floor: new Grid({ ...ground, o: [-60, 0, 0], cell: UNIT, line: .8, area: [0, -26 * UNIT, 62 * UNIT, 68 * UNIT] }),
+    wall: new Grid({ ...side, o: [-60, 0, 0], cell: UNIT, line: .8, area: [-26 * UNIT, 0, 68 * UNIT, 40 * UNIT] }),
+    sheet: new Grid({ ...paper, cell: 5.5, line: .1, area: [-165, -110, 165, 143] }),
+    hall: new Grid({ ...ground, o: [0, low, back], cell: 16, line: .22, area: [-480, -36 * 16, 480, 0], veil: [760, 260] }),
+    far: new Grid({ r: X, u: Y, o: [0, low, back], cell: 16, line: .22, area: [-480, 0, 480, 320] }),
+    soil: new Grid({ ...ground, o: [0, 10, -2400], cell: 6, line: .085, area: [-240, -180, 240, 240], veil: [330, 110] }),
+  };
+  // Portrait screens get their own title, and labels where they fit.
   W.lay = tall => {
-    const lines = tall ? [[0], [1], [2], [3]] : [[0, 1], [2, 3]], high = tall ? 8.4 : 9.6;
-    for (const [n, words] of lines.entries()) {
-      const gap = 2.3, full = words.reduce((sum, i) => sum + W.title[i].w, gap * (words.length - 1));
-      let x = -full / 2;
-      for (const i of words) {
-        W.title[i].move({ o: [x, 0, 100 + (n - (lines.length - 1) / 2) * high + 2.6] });
-        x += W.title[i].w + gap;
-      }
-    }
+    W.title = tall ? W.tall : W.wide;
     for (const { o, parts: [, , ...words] } of W.marks) {
       for (const d of words) d.move({ o: tall ? [-d.middle, 1.5, o[2]] : o });
     }
@@ -239,11 +257,12 @@ build.one = item => {
 
 // ——— Camera: where it stands, what it looks at, how wide, and its roll.
 // Each shot also has a portrait reading, because a phone sees half as much.
-const look = (pos, aim, fov, roll = 0) => ({ pos, aim, fov, roll });
+// It focuses on what it looks at, or on a point part of the way there.
+const look = (pos, aim, fov, roll = 0, near = 1) => ({ pos, aim, fov, roll, near });
 // One curve through all the shots of a scene, so the camera flows past them
 // and only rests where scenes meet. It never swings beyond a shot.
 function path(keys, t) {
-  const at = k => [...k[1].pos, ...k[1].aim, k[1].fov, k[1].roll], n = keys.length;
+  const at = k => [...k[1].pos, ...k[1].aim, k[1].fov, k[1].roll, k[1].near], n = keys.length;
   const i = clamp(keys.findLastIndex(k => k[0] <= t), 0, n - 2), v = keys.map(at);
   const rise = (j, c) => (v[j + 1][c] - v[j][c]) / (keys[j + 1][0] - keys[j][0]);
   const slope = (j, c) => {
@@ -253,28 +272,55 @@ function path(keys, t) {
   };
   const h = keys[i + 1][0] - keys[i][0], k = part(t, keys[i][0], keys[i + 1][0]), l = 1 - k;
   const p = v[i].map((_, c) => l * l * (1 + 2 * k) * v[i][c] + k * l * l * h * slope(i, c) + k * k * (3 - 2 * k) * v[i + 1][c] - k * k * l * h * slope(i + 1, c));
-  return look(p.slice(0, 3), p.slice(3, 6), p[6], p[7]);
+  return look(p.slice(0, 3), p.slice(3, 6), ...p.slice(6));
 }
 const between = (a, b, t) => path([[0, a], [1, b]], t);
 
 const NEAR = .7;
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
+// Out of focus means drawn smaller and enlarged again. Every layer has half the
+// size of the one before it, which doubles the blur, and a drawing between two
+// layers is shared by both.
+// FIRST is the blur of the second layer in pixels.
+// Every layer but the first is EDGE pixels larger on each side, so that nothing
+// fades towards the edge of the screen.
+const LAYERS = 5, EDGE = 2, FIRST = 1.9, SHARP = .13, SPREAD = .0088, WIDEST = .0115;
+const share = (k, level) => {
+  if (level <= k - 1) return 0;
+  if (level < k) return 1 - (k - level) ** 4;
+  return k === LAYERS - 1 ? 1 : clamp(k + 1 - level);
+};
+
 class Lens {
-  constructor(canvas) {
+  constructor(canvas, layers = 1) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.haze = 1;
+    this.layers = [this.ctx];
+    // Chrome draws coarse edges on the GPU, which would show as beads once
+    // enlarged, so its two smallest layers stay off it. More than that and
+    // copying between the two kinds of canvas costs frames; WebKit, whose edges
+    // are smooth, needs none.
+    const plain = 'GestureEvent' in window, make = k => document.createElement('canvas').getContext('2d', { willReadFrequently: k > 3 && !plain });
+    while (this.layers.length < layers) this.layers.push(make(this.layers.length));
+    this.spares = this.layers.map((_, k) => k && make(k));
+    this.used = 0;
+    this.jobs = [];
   }
   measure() {
     const { width, height } = this.canvas.getBoundingClientRect(), scale = Math.min(devicePixelRatio || 1, 2);
     const w = Math.round(width * scale), h = Math.round(height * scale);
-    if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
+    for (const [k, { canvas }] of this.layers.entries()) {
+      const a = Math.ceil(w / 2 ** k) + (k && 2 * EDGE), b = Math.ceil(h / 2 ** k) + (k && 2 * EDGE);
+      if (canvas.width !== a || canvas.height !== b) { canvas.width = a; canvas.height = b; }
+    }
     this.w = w; this.h = h; this.scale = scale;
   }
-  aim({ pos, aim: to, fov, roll }) {
+  aim({ pos, aim: to, fov, roll, near }) {
     let z = [to[0] - pos[0], to[1] - pos[1], to[2] - pos[2]];
-    z = times(z, 1 / Math.hypot(...z));
+    const far = Math.hypot(...z);
+    z = times(z, 1 / far);
     let x = [-z[2], 0, z[0]];
     const n = Math.hypot(...x);
     x = n > 1e-4 ? times(x, 1 / n) : X;
@@ -285,7 +331,92 @@ class Lens {
     this.z = z;
     this.pos = pos;
     this.f = this.h / 2 / Math.tan(fov * Math.PI / 360);
+    this.focus = far * near;
+    // Distances, as 1/z, at which the blur passes a step between two layers.
+    this.steps = [];
+    if (this.layers.length > 1) for (let level = 0; level < LAYERS; level += level < 1 ? .25 : .5) {
+      const off = SHARP + (level < 1 ? level : 2 ** (level - 1)) * FIRST / (SPREAD * this.size);
+      this.steps.push((1 - off) / this.focus, (1 + off) / this.focus);
+    }
   }
+  get size() { return Math.min(this.h, this.w * 1.2); }
+  // How blurred something is at a distance, given as 1/z: by its distance from
+  // the focus, relative to the distance of the focus itself.
+  level(near) {
+    if (this.layers.length < 2) return 0;
+    const blur = Math.min(WIDEST, SPREAD * Math.max(0, Math.abs(near * this.focus - 1) - SHARP)) * this.size / FIRST;
+    return Math.min(LAYERS - 1, blur < 1 ? blur : 1 + Math.log2(blur));
+  }
+  // Fill what lies on one plane, into every layer it needs. Over a plane 1/z changes evenly across
+  // the screen, so a straight gradient gives every point its own focus.
+  lay(fill, O, R, U, [low, high], ink, light, veil, width) {
+    const N = [R[1] * U[2] - R[2] * U[1], R[2] * U[0] - R[0] * U[2], R[0] * U[1] - R[1] * U[0]], D = dot(N, O);
+    const a = N[0] / D / this.f, b = -N[1] / D / this.f, slope = a * a + b * b, middle = N[2] / D;
+    const reach = Math.abs(a) * this.w / 2 + Math.abs(b) * this.h / 2;
+    const from = Math.max(low, middle - reach), to = Math.min(high, middle + reach);
+    const seen = near => light * (veil ? clamp((near - 1 / veil[0]) / (1 / veil[1] - 1 / veil[0])) : 1);
+    let stops = null;
+    if (Math.abs(D) > 1e-6 && slope > 0 && to > from && (veil || Math.abs(this.level(from) - this.level(to)) > .12 || (from * this.focus < 1) !== (to * this.focus < 1) && this.level(from) + this.level(to) > .12)) {
+      stops = [from, to, ...this.steps];
+      if (veil) for (const k of [0, .5, 1]) stops.push(mix(1 / veil[0], 1 / veil[1], k));
+      if (width) for (let k = 0; k < LAYERS; k++) stops.push(2 ** k / width);
+      stops = stops.filter(v => v >= from && v <= to).sort((p, q) => p - q);
+    }
+    const flat = stops ? 0 : to > from ? (from + to) / 2 : (low + high) / 2, tones = (stops ?? [flat]).map(v => [this.level(v), seen(v)]);
+    for (let k = 0; k < this.layers.length; k++) {
+      const alphas = tones.map(([level, l], i) => share(k, level) * l * (width ? Math.min(1, width * (stops?.[i] ?? flat) / 2 ** k) : 1));
+      if (Math.max(...alphas) < .008) continue;
+      // The distances this layer shows at all.
+      const lit = alphas.map((a, i) => a > .004 ? i : -1).filter(i => i >= 0);
+      const near = stops ? [stops[Math.max(0, lit[0] - 1)], stops[Math.min(stops.length - 1, lit.at(-1) + 1)]] : [0, 1e9];
+      let style = `rgb(${ink} / ${alphas[0].toFixed(3)})`;
+      if (stops) {
+        const at = v => [this.w / 2 + a / slope * (v - middle), this.h / 2 + b / slope * (v - middle)];
+        style = this.ctx.createLinearGradient(...at(from), ...at(to));
+        for (const [i, v] of stops.entries()) style.addColorStop(clamp((v - from) / (to - from)), `rgb(${ink} / ${alphas[i].toFixed(3)})`);
+      }
+      if (!k) { this.jobs.push([fill, style, near]); continue; }
+      const ctx = this.layers[k];
+      for (; this.used < k; this.used++) {
+        const { canvas } = this.layers[this.used + 1];
+        this.layers[this.used + 1].setTransform(1, 0, 0, 1, 0, 0);
+        this.layers[this.used + 1].clearRect(0, 0, canvas.width, canvas.height);
+      }
+      ctx.setTransform(2 ** -k, 0, 0, 2 ** -k, EDGE, EDGE);
+      ctx.fillStyle = style;
+      fill(ctx, k, 1, near);
+    }
+  }
+  // Average a layer over its neighbouring pixels, so enlarging it stays round.
+  even(k) {
+    const spare = this.spares[k], { canvas } = this.layers[k], { width, height } = canvas;
+    if (spare.canvas.width !== width || spare.canvas.height !== height) { spare.canvas.width = width; spare.canvas.height = height; }
+    spare.globalCompositeOperation = 'source-over';
+    spare.globalAlpha = 1;
+    spare.clearRect(0, 0, width, height);
+    spare.globalCompositeOperation = 'lighter';
+    spare.globalAlpha = .25;
+    for (const x of [-.5, .5]) for (const y of [-.5, .5]) spare.drawImage(canvas, x, y);
+    return spare.canvas;
+  }
+  // Put the layers together, the most blurred one at the bottom. Faint things
+  // are drawn at full strength and thinned here, or eight bits would not do.
+  finish(light = 1) {
+    this.ctx.globalAlpha = 1;
+    for (let k = this.used; k > 0; k--) {
+      const under = this.even(k), ctx = this.layers[k - 1], { width, height } = ctx.canvas, skip = k > 1 ? EDGE / 2 : EDGE;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = k > 1 ? 'destination-over' : 'source-over';
+      if (k === 1) ctx.globalAlpha = light;
+      ctx.drawImage(under, skip, skip, width / 2, height / 2, 0, 0, width, height);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    for (const [fill, style, near] of this.jobs) { this.ctx.fillStyle = style; this.ctx.globalAlpha = light; fill(this.ctx, 0, light, near); }
+    this.ctx.globalAlpha = 1;
+    this.jobs = [];
+    this.used = 0;
+  }
+  plane({ o, r, u }) { return [this.see(o), ...[r, u].map(v => [dot(v, this.x), dot(v, this.y), dot(v, this.z)])]; }
   // The drawing thins out into the paper where words stand over it. A zone
   // near an edge of the screen runs out to that edge.
   quiet([x, y, w, h], field, light, soft = 72) {
@@ -319,13 +450,51 @@ class Lens {
     this.ctx.globalAlpha = 1;
     if (field) { this.ctx.fillStyle = field; this.ctx.fillRect(0, 0, this.w, this.h); } else this.ctx.clearRect(0, 0, this.w, this.h);
   }
+  // The lines of squared paper. One thinner than a pixel would break up, so it
+  // gets a whole pixel of its layer and is as much paler.
+  rule(g, inks) {
+    if (g.light <= .01 || g.to <= 0) return;
+    const [O, R, U] = this.plane(g), width = g.line * this.f, lines = [];
+    const at = (x, y) => [O[0] + R[0] * x + U[0] * y, O[1] + R[1] * x + U[1] * y, O[2] + R[2] * x + U[2] * y];
+    const [x0, y0, right, y1] = g.area, x1 = mix(x0, right, g.to);
+    let low = 1e9, high = 0;
+    const line = (a, b, across) => {
+      if (a[2] < NEAR && b[2] < NEAR) return;
+      const cross = (v, w) => { const m = (NEAR - v[2]) / (w[2] - v[2]); return [mix(v[0], w[0], m), mix(v[1], w[1], m), NEAR]; };
+      if (a[2] < NEAR) a = cross(a, b); else if (b[2] < NEAR) b = cross(b, a);
+      const [x, y, u, v] = [a, b].flatMap(q => [this.w / 2 + q[0] / q[2] * this.f, this.h / 2 - q[1] / q[2] * this.f]);
+      const size = Math.hypot(u - x, v - y);
+      if (size < .5 || Math.max(x, u) < 0 || Math.min(x, u) > this.w || Math.max(y, v) < 0 || Math.min(y, v) > this.h) return;
+      low = Math.min(low, 1 / a[2], 1 / b[2]); high = Math.max(high, 1 / a[2], 1 / b[2]);
+      // Seen at a slant, a line is thinner by the same share all along.
+      const n = [(v - y) / size, (x - u) / size];
+      const share = Math.abs((across[0] - a[0] / a[2] * across[2]) * n[0] - (across[1] - a[1] / a[2] * across[2]) * n[1]);
+      lines.push([x, y, 1 / a[2], u, v, 1 / b[2], ...n, Math.min(1, share)]);
+    };
+    for (let x = Math.ceil(x0 / g.cell - 1e-6) * g.cell; x <= x1 + 1e-6; x += g.cell) line(at(x, y0), at(x, y1), R);
+    for (let y = Math.ceil(y0 / g.cell - 1e-6) * g.cell; y <= y1 + 1e-6; y += g.cell) line(at(x0, y), at(x1, y), U);
+    if (!lines.length) return;
+    this.lay((ctx, k, light, near) => {
+      for (const [x, y, p, u, v, q, nx, ny, share] of lines) {
+        if (Math.max(p, q) < near[0] || Math.min(p, q) > near[1] || share * Math.min(1, width * Math.max(p, q) / 2 ** k) < .012) continue;
+        const a = Math.max(width * p, 2 ** k) / 2, b = Math.max(width * q, 2 ** k) / 2;
+        ctx.globalAlpha = share * light;
+        ctx.beginPath();
+        ctx.moveTo(x + nx * a, y + ny * a); ctx.lineTo(u + nx * b, v + ny * b);
+        ctx.lineTo(u - nx * b, v - ny * b); ctx.lineTo(x - nx * a, y - ny * a);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }, O, R, U, [low, high], inks.grid, g.light, g.veil, width);
+  }
   draw(d, inks) {
     if (d.to <= 0 || d.from >= 1 || d.light <= .01) return;
     // Skip what is entirely behind the camera or outside the frame.
-    let front = 0, l = 1e9, r = -1e9, t = 1e9, b = -1e9, mean = 0;
+    let front = 0, l = 1e9, r = -1e9, t = 1e9, b = -1e9, mean = 0, low = 1e9, high = 0;
     for (const p of d.box) {
       const [x, y, z] = this.see(p);
       mean += z / 4;
+      if (z < NEAR) high = 1 / NEAR; else { low = Math.min(low, 1 / z); high = Math.max(high, 1 / z); }
       if (z < NEAR) continue;
       front++;
       l = Math.min(l, x / z); r = Math.max(r, x / z); t = Math.min(t, y / z); b = Math.max(b, y / z);
@@ -338,9 +507,8 @@ class Lens {
     if (d.fade === 3) light *= mix(1, clamp(1.2 - mean / 300), this.haze); // the course runs on under the camera
     if (d.fade === 2) light *= clamp(1.3 - mean / 560) * clamp((mean - 4) / 34);
     if (light <= .02) return;
-    const O = this.see(d.o), R = [dot(d.r, this.x), dot(d.r, this.y), dot(d.r, this.z)], U = [dot(d.u, this.x), dot(d.u, this.y), dot(d.u, this.z)];
-    const { ctx } = this, from = d.from * d.span, to = d.to * d.span, thin = d.min * this.scale;
-    ctx.beginPath();
+    const [O, R, U] = this.plane(d), from = d.from * d.span, to = d.to * d.span, thin = d.min * this.scale;
+    const path = this.path = new Path2D();
     for (const s of d.strokes) {
       const a = from - s.start, e = to - s.start;
       if (e <= 0 || a >= s.len) continue;
@@ -371,9 +539,7 @@ class Lens {
       }
       this.ribbon(run);
     }
-    ctx.globalAlpha = Math.min(1, light);
-    ctx.fillStyle = inks[d.tint];
-    ctx.fill();
+    this.lay(ctx => ctx.fill(path), O, R, U, [low, high], inks[d.tint], Math.min(1, light));
   }
   // One closed outline per stroke, wide where the pen was wide or near. All
   // outlines turn the same way, so crossings stay solid and never darken.
@@ -385,7 +551,7 @@ class Lens {
       pts.push([run[i], run[i + 1], run[i + 2]]);
     }
     if (!pts.length) return;
-    const { ctx } = this, disc = ([x, y, h]) => { ctx.moveTo(x + h, y); ctx.arc(x, y, h, 0, 2 * Math.PI); };
+    const ctx = this.path, disc = ([x, y, h]) => { ctx.moveTo(x + h, y); ctx.arc(x, y, h, 0, 2 * Math.PI); };
     disc(pts[0]);
     if (pts.length < 2) return;
     disc(pts.at(-1));
@@ -425,10 +591,11 @@ class Lens {
   }
 }
 
-let W, lens, tall = false, scenes = [], shown = -1, target = 0, ticking = false, before = 0, figures = [], heads = [];
+let W, lens, tall = false, scenes = [], shown = -1, target = 0, ticking = false, before = 0, figures = [];
 
 // ——— The film. Each scene owns a stretch of the page; q runs from 0 to 1.
 const show = (d, to, light = 1, from = 0) => { d.to = clamp(to); d.light = clamp(light); d.from = clamp(from); };
+const paper = (name, light, to = 1) => { const g = W.grids[name]; g.light = light; g.to = to; };
 // A camera in front of a sheet: how far right and up on it, and from how far.
 function facing({ o, r, u }, x, y, far, dx = 0, dy = 0, fov = 40, roll = 0) {
   const n = [r[1] * u[2] - r[2] * u[1], r[2] * u[0] - r[0] * u[2], r[0] * u[1] - r[1] * u[0]];
@@ -436,20 +603,23 @@ function facing({ o, r, u }, x, y, far, dx = 0, dy = 0, fov = 40, roll = 0) {
   return look(add(to, add(times(n, far), add(times(r, dx), times(u, dy)))), to, fov, roll);
 }
 const VIEWS = () => {
+  // A long line needs a wide window. In a squarer one, stand further back.
+  const away = ({ pos, aim, fov, roll }, back) => look(pos.map((v, i) => mix(aim[i], v, Math.max(1, back))), aim, fov, roll);
+  const off = (view, wide) => away(view, wide * innerHeight / innerWidth);
   const p = tall, mid = -LENGTH / 2, S = W.sheet, end = -15 * W.tunnel.step + W.tunnel.at[2];
   return {
-    title: p ? look([1.5, 82, 128], [0, 0, 105], 34, -.02) : look([3, 41, 121], [0, 0, 104.2], 40, -.035),
-    high: p ? look([0, 74, 118], [0, 0, 98], 36) : look([0, 40, 114], [0, 0, 97], 42, .01),
+    title: p ? away(look([1.6, 78, 137], [.25, 0, 104.6], 34, -.02), 640 / innerHeight) : off(look([3, 35.5, 128], [0, 0, 104], 40, -.035), 1.45),
+    high: p ? look([0, 74, 118], [0, 0, 98], 36) : off(look([0, 40, 114], [0, 0, 97], 42, .01), 1.45),
     low: look([-1.25, 3.1, 58], [-.4, 1.75, 10], p ? 62 : 50),
-    side: p ? look([2750, 150, mid + 90], [0, 170, mid + 60], 36, -Math.PI / 2) : look([1330, 120, mid + 40], [0, 62, mid], 36),
-    curve: p ? look([2600, 220, mid + 10], [0, 200, mid + 42], 36, -Math.PI / 2 + .02) : look([1240, 240, mid + 150], [0, 78, mid], 36, .012),
-    integral: p ? look([3040, 90, mid], [0, 110, mid], 36) : look([1010, 60, mid + 60], [0, 118, mid], 36, -.008),
-    integralB: p ? look([2960, 130, mid - 110], [0, 110, mid], 36) : look([960, 130, mid - 130], [0, 122, mid], 36, .008),
-    away: look([360, 90, -1250], [-60, 44, -1440], 42, .03),
-    page: p ? facing(S, -12, 32, 345, 70, 26) : facing(S, -8, 40, 150, 78, 34, 40, .03),
-    pageB: p ? facing(S, -11.5, 32, 300, -8, 4) : facing(S, -3, 39, 128, -6, 4, 40, -.004),
+    side: p ? look([2750, 150, mid + 90], [0, 170, mid + 60], 36, -Math.PI / 2) : off(look([1330, 120, mid + 40], [0, 62, mid], 36), 1.55),
+    curve: p ? look([2600, 220, mid + 10], [0, 200, mid + 42], 36, -Math.PI / 2 + .02) : off(look([1240, 240, mid + 150], [0, 78, mid], 36, .012), 1.55),
+    integral: p ? look([3040, 90, mid], [0, 110, mid], 36) : off(look([1010, 60, mid + 60], [0, 118, mid], 36, -.008), 1.55),
+    integralB: p ? look([2960, 130, mid - 110], [0, 110, mid], 36) : off(look([960, 130, mid - 130], [0, 122, mid], 36, .008), 1.55),
+    leaving: look([360, 90, -1250], [-60, 44, -1440], 42, .03),
+    page: p ? facing(S, -12, 32, 345, 70, 26) : off(facing(S, -8, 40, 150, 78, 34, 40, .03), 1.4),
+    pageB: p ? facing(S, -11.5, 32, 300, -8, 4) : off(facing(S, -3, 39, 128, -6, 4, 40, -.004), 1.4),
     lift: look([-90, 178, -1500], [-20, 206, -1700], 46, -.05),
-    mouth: look([0, 210, W.tunnel.at[2] + 44], [0, 210, end], p ? 60 : 46, .02),
+    mouth: look([0, 210, W.tunnel.at[2] + 44], [0, 210, end], p ? 60 : 46, .02, .24),
     core: p ? look([0, 210, end + 330], [0, 204, end], 52) : look([-5, 212, end + 236], [-34, 205, end], 40, -.012),
     leave: look([8, 214, end + 40], [0, 90, -2440], 48, .04),
     pot: look([p ? 14 : 20, 18, W.oak.o[2] + (p ? 74 : 60)], [p ? 0 : -8, 30, W.oak.o[2]], p ? 48 : 46, .02),
@@ -468,6 +638,7 @@ const cues = {
     // The pen leaves the title and sets off toward the start.
     this.head(mix(-START, 42, ease(part(q, .3, 1))));
     show(W.start, part(q, .8, .96));
+    paper('road', 1);
     this.woods(58, part(q, .74, 1));
     return path([[0, V.title], [.36, V.high], [1, V.low]], q);
   },
@@ -475,6 +646,7 @@ const cues = {
     // The runner's line keeps ahead of the camera all the way to the finish.
     const run = mix(q, ease(q), .7), z = 58 - run * (LENGTH + 34), sway = Math.sin(run * 21) * .8, km = clamp((40 - z) / UNIT, 0, KM);
     this.head(100 - z + run * 60);
+    paper('road', 1);
     this.woods(z, 1);
     for (const mark of W.marks) for (const [i, d] of mark.parts.entries()) show(d, part(at(mark.km) + z, 190 - i * 18, 112 - i * 14), tall && i === 1 ? 0 : 1);
     show(W.start, 1);
@@ -488,6 +660,9 @@ const cues = {
     show(W.start, 1); show(W.finish, 1);
     lens.haze = 1 - part(q, .04, .24);
     this.woods(58 - LENGTH - 34, 1 - part(q, .02, .16));
+    paper('road', 1 - part(q, .06, .24));
+    paper('floor', part(q, .06, .3));
+    paper('wall', part(q, .16, .4), ease(part(q, .1, .46)));
     const drawn = ease(part(q, .22, .66)), out = 1 - part(q, .9, 1);
     show(W.curve, drawn, out);
     for (const d of W.drops) show(d, part(drawn * KM, d.km, d.km + 2.4), out * .7);
@@ -505,8 +680,9 @@ const cues = {
     show(W.integral, ease(part(q, .1, .54)), out);
     show(W.total, ease(part(q, .5, .74)), out);
     for (const d of W.course) d.light = out;
+    paper('floor', out); paper('wall', out);
     this.sheet(ahead(q, 'integral', 'note'), 1);
-    return path([[0, V.curve], [.3, V.integral], [.82, V.integralB], [1, V.away]], q);
+    return path([[0, V.curve], [.3, V.integral], [.82, V.integralB], [1, V.leaving]], q);
   },
   note(q, V) {
     const out = 1 - part(q, .9, .99);
@@ -516,24 +692,27 @@ const cues = {
     show(W.roots, part(q, .48, .72), out);
     show(W.ring, ease(part(q, .73, .81)), out);
     show(W.word, part(q, .79, .88), out);
-    return path([[0, V.away], [.26, V.page], [.88, V.pageB], [1, V.lift]], q);
+    return path([[0, V.leaving], [.26, V.page], [.88, V.pageB], [1, V.lift]], q);
   },
   bracket(q, V) {
     const out = 1 - part(q, .93, 1);
     this.fences(q, out);
     show(W.vector, part(q, .5, .84), out);
     show(W.oak, part(q, .88, 1) * .05);
+    paper('soil', part(q, .9, 1));
     return path([[0, V.lift], [.17, V.mouth], [.84, V.core], [1, V.leave]], q);
   },
   oak(q, V) {
     show(W.oak, .05 + .95 * ease(part(q, 0, .84)));
+    paper('soil', 1);
     return path([[0, V.leave], [.26, V.pot], [.9, V.crown], [1, V.crown]], q);
   },
   sheet(q, light) {
-    show(W.rules, ease(part(q, -.14, .2)), .5 * light);
+    paper('sheet', part(q, -.14, 0) * light, ease(part(q, -.14, .2)));
     show(W.lineA, part(q, .06, .34), light);
   },
   fences(q, light) {
+    paper('hall', part(q, -.1, .08) * light); paper('far', part(q, -.1, .08) * light);
     for (const [i, pair] of W.brackets.entries()) for (const d of pair) show(d, ease(part(q, -.12 + i * .032, .02 + i * .039)), light);
   },
   head(to) {
@@ -564,16 +743,15 @@ function measure() {
   W.lay(tall);
   // Where the words stand on the screen while their scene is held in place.
   const small = last.querySelector('.hold').offsetHeight, low = parseFloat(getComputedStyle(last.querySelector('.beat')).bottom);
-  const room = el => el.classList.contains('text') && [el.offsetLeft, small - low - el.offsetHeight, el.offsetWidth, el.offsetHeight];
+  const room = el => (el.classList.contains('text') ? [el] : [...el.children]).map(part => {
+    const [x, y] = part === el ? [0, 0] : [part.offsetLeft, part.offsetTop];
+    return [el.offsetLeft + x, small - low - el.offsetHeight + y, part.offsetWidth, part.offsetHeight];
+  });
   scenes = [...document.querySelectorAll('[data-scene]')].map(el => ({
     name: el.dataset.scene, top: el.offsetTop, size: el.offsetHeight,
     beats: [...el.querySelectorAll('.beat')].map(b => [b, ...b.dataset.at.split(' ').map(Number), room(b)]),
   }));
   scenes.at(-1).size -= film.clientHeight;
-  heads = [[bar.children[0]], [bar.children[1], bar.children[2]]].map(els => {
-    const seen = els.filter(el => el.offsetWidth), x = seen[0].offsetLeft, end = seen.at(-1);
-    return [x, end.offsetTop, end.offsetLeft + end.offsetWidth - x, end.offsetHeight];
-  });
   for (const f of figures) { f.lens.measure(); f.drawn = -1; }
 }
 
@@ -585,24 +763,31 @@ function frame(y) {
   const i = Math.max(0, scenes.findLastIndex(s => y >= s.top));
   const s = scenes[i], q = clamp((y - s.top) / s.size), at = still.matches ? POSE[s.name] : q;
   for (const d of W.all) d.to = 0;
+  for (const g of Object.values(W.grids)) g.light = 0;
   dial.style.opacity = 0;
   lens.haze = 1;
   lens.aim(cues[s.name](at, VIEWS()));
+  // The road is as long as the course, so only the squares around the camera.
+  const { road } = W.grids, here = -lens.pos[2] / road.cell | 0;
+  road.area = [-56 * road.cell, (here - 14) * road.cell, 56 * road.cell, (here + 72) * road.cell];
   // The paper changes tone between scenes, never its character.
-  const fields = FIELDS[theme()], inks = INKS[theme()];
+  const fields = FIELDS[theme()], inks = PENS[theme()];
   const field = blend(fields[s.name], fields[scenes[i + 1]?.name ?? 'paper'], part(q, .84, 1));
   lens.clear(field);
+  for (const g of Object.values(W.grids)) lens.rule(g, inks);
+  lens.finish(.36);
   for (const d of W.all) lens.draw(d, inks);
-  for (const box of heads) lens.quiet(box, field, 1, 32);
-  for (const [k, other] of scenes.entries()) for (const [el, from, to, box] of other.beats) {
+  lens.finish();
+  lens.quiet([0, 0, innerWidth, bar.offsetHeight * .55], field, 1, 56);
+  for (const [k, other] of scenes.entries()) for (const [el, from, to, boxes] of other.beats) {
     const hold = Math.min(.06, (to - from) / 4), rise = from <= 0 ? 1 : part(q, from, from + hold);
     const light = k !== i ? 0 : ease(rise) * (to >= 1 ? 1 : 1 - part(q, to - hold, to));
-    if (light && box) lens.quiet(box, field, light);
+    if (light) for (const box of boxes) lens.quiet(box, field, light);
     if (el.light === light) continue;
     el.light = light;
     el.style.opacity = light;
     el.style.transform = still.matches ? '' : `translateY(${(1 - ease(rise)) * 16}px)`;
-    if (!box) el.style.visibility = light ? '' : 'hidden';
+    if (el.querySelector('a')) el.style.visibility = light ? '' : 'hidden';
   }
 }
 
@@ -618,8 +803,10 @@ function sketch(f) {
   f.lens.aim(look([wide * .5 + far * .62 * turn, high / 2 + far * .34 * turn, far * (1 - turn * .16)], [wide / 2, high / 2, 0], fov, -.05 * turn));
   f.lens.clear();
   show(f.drawing, ease(t));
-  f.lens.draw(f.drawing, INKS[theme()]);
+  f.lens.draw(f.drawing, PENS[theme()]);
+  f.lens.finish();
 }
+const PENS = Object.fromEntries(Object.entries(INKS).map(([name, inks]) => [name, Object.fromEntries(Object.entries(inks).map(([ink, hex]) => [ink, [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(' ')]))]));
 const theme = () => root.dataset.theme ?? (dark.matches ? 'dark' : 'light');
 function blend(a, b, t) {
   const [p, r] = [a, b].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
@@ -650,7 +837,7 @@ async function start() {
   if (!response.ok) throw new Error(response.status);
   const source = await response.json();
   W = build(source);
-  lens = new Lens(film);
+  lens = new Lens(film, LAYERS);
   figures = [...document.querySelectorAll('canvas[data-draw]')].map(canvas => {
     const item = source[canvas.dataset.draw];
     return { lens: new Lens(canvas), item, drawing: build.one(item), drawn: -1 };
@@ -667,15 +854,19 @@ async function start() {
   wake();
   // The title writes itself once, on arrival, and never waits for the reader.
   if (still.matches || scrollY > innerHeight * .3) return;
-  const begin = performance.now(), base = cues.cover;
+  const begin = performance.now(), base = cues.cover, whole = W.title.reduce((sum, d) => sum + d.span, 0);
   const intro = now => {
     const t = (now - begin) / 1000;
     cues.cover = function (q, V) {
       const c = base.call(this, q, V), away = 1 - soft(part(t, 0, 3));
-      for (const [i, d] of W.title.entries()) d.to = ease(part(t, .1 + i * .52, .95 + i * .58));
+      let done = 0;
+      for (const d of W.title) {
+        d.to = ease(part(t, .1 + done / whole * 3, .3 + (done + d.span) / whole * 3));
+        done += d.span;
+      }
       return { ...c, pos: add(c.pos, times(tall ? [10, -30, 24] : [7, -20, 14], away)), roll: c.roll - away * .06 };
     };
-    if (t < 3.2) {
+    if (t < 3.4) {
       if (!ticking) frame(Math.max(0, shown));
       requestAnimationFrame(intro);
     } else {
