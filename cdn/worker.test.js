@@ -6,7 +6,7 @@ import { beforeEach, test } from 'node:test';
 import worker, { siteOf } from './worker.js';
 
 const CDN = 'https://cdn.example.com';
-let db, env, asked;
+let db, env;
 
 beforeEach(() => {
   db = new DatabaseSync(':memory:');
@@ -17,13 +17,6 @@ beforeEach(() => {
     all: async () => ({ results: db.prepare(sql).all(...values) }),
   });
   env = { DB: { prepare: sql => statement(sql) }, USAGE_KEY: '긴 key' };
-  asked = [];
-  globalThis.fetch = async (url, init) => {
-    asked.push([url, init]);
-    if (url.includes('v9.999')) return new Response('no', { status: 404 });
-    if (init.headers['if-none-match']) return new Response(null, { status: 304, headers: { etag: 'W/"1"' } });
-    return new Response('file', { headers: { etag: 'W/"1"', 'content-type': 'font/woff2' } });
-  };
 });
 
 async function get(path, headers = {}, method = 'GET') {
@@ -36,29 +29,29 @@ const uses = () => db.prepare('SELECT place, kind, version, count FROM uses ORDE
 const login = key => ({ authorization: `Basic ${Buffer.from(`me:${key}`).toString('base64')}` });
 
 test('writes down the site in Origin, and in Referer when there is no Origin', async () => {
-  const font = await get('/v1.028/note.woff2', { origin: 'https://blog.example.com', referer: `${CDN}/v1.028/note-math.css` });
-  assert.equal(font.status, 200);
+  const font = await get('/v1.028/note.woff2', { origin: 'https://blog.example.com', referer: 'https://cdn.jsdelivr.net/style.css' });
+  assert.equal(font.status, 302);
+  assert.equal(font.headers.get('location'), 'https://cdn.jsdelivr.net/gh/jiwonMe/1936-skc-note-math@v1.028/docs/assets/note.woff2');
   assert.equal(font.headers.get('access-control-allow-origin'), '*');
-  assert.equal(font.headers.get('content-type'), 'font/woff2');
-  assert.match(asked[0][0], /@v1\.028\/docs\/assets\/note\.woff2$/);
+  assert.equal(font.headers.get('cross-origin-resource-policy'), 'cross-origin');
+  assert.equal(font.headers.get('cache-control'), 'public, max-age=2592000');
   await get('/v1.028/note.woff2', { referer: 'https://blog.example.com/' });
   assert.deepEqual(uses(), [{ place: 'blog.example.com', kind: 'font', version: 'v1.028', count: 2 }]);
 });
 
-test('counts a font that is still fresh, but no missing version or page without a name', async () => {
-  assert.equal((await get('/v1.028/note.woff2', { origin: 'https://a.example.com', 'if-none-match': 'W/"1"' })).status, 304);
-  const missing = await get('/v9.999/note.woff2', { origin: 'https://b.example.com' });
-  assert.equal(missing.status, 404);
-  assert.equal(missing.headers.get('cache-control'), 'no-store');
+test('counts neither a page without a name nor a look at the headers, and keeps the path of a font to itself', async () => {
   await get('/v1.028/note.woff2');
   await get('/v1.028/note.woff2', { origin: 'null' });
-  await get('/v1.028/note.woff2', { referer: `${CDN}/v1.028/note-math.css` });
+  await get('/v1.028/note.woff2', { origin: 'https://b.example.com' }, 'HEAD');
+  await get('/v1.028/note.woff2', { referer: 'https://a.example.com/members/kim?x=1' });
   assert.deepEqual(uses().map(use => use.place), ['a.example.com']);
 });
 
 test('the badge names the page without its query', async () => {
-  await get('/badge.svg', { referer: 'https://velog.io/@note/%EC%A0%81%EB%B6%84?token=secret#top' });
+  const badge = await get('/badge.svg', { referer: 'https://velog.io/@note/%EC%A0%81%EB%B6%84?token=secret#top' });
   assert.deepEqual(uses(), [{ place: 'velog.io/@note/적분', kind: 'badge', version: '', count: 1 }]);
+  assert.equal(badge.headers.get('location'), 'https://jiwonme.github.io/1936-skc-note-math/assets/badge.svg');
+  assert.equal(badge.headers.get('cache-control'), 'public, max-age=86400');
 });
 
 test('leaves out private machines and networks', () => {
@@ -73,13 +66,14 @@ test('leaves out private machines and networks', () => {
 
 test('serves the font even when the record fails', async () => {
   env.DB = { prepare() { throw new Error('down'); } };
-  assert.equal((await get('/v1.028/note.woff2', { origin: 'https://a.example.com' })).status, 200);
+  assert.equal((await get('/v1.028/note.woff2', { origin: 'https://a.example.com' })).status, 302);
 });
 
 test('serves nothing else', async () => {
-  for (const path of ['/v1.028/note-math.css', '/v1.028/other.js', '/v1.028/../note.woff2', '/@main/note.woff2', '/usage/']) assert.equal((await get(path)).status, 404, path);
-  assert.equal((await get('/v1.028/note.woff2', {}, 'POST')).status, 405);
-  assert.equal(asked.length, 0);
+  const from = { origin: 'https://a.example.com', referer: 'https://a.example.com/' };
+  for (const path of ['/v1.028/note-math.css', '/v1.028/other.js', '/v1.028/../note.woff2', `/v${'1'.repeat(99)}.1/note.woff2`, '/@main/note.woff2', '/usage/']) assert.equal((await get(path, from)).status, 404, path);
+  assert.equal((await get('/v1.028/note.woff2', from, 'POST')).status, 405);
+  assert.deepEqual(uses(), []);
 });
 
 test('shows the list only with the key, and as text', async () => {
@@ -95,17 +89,6 @@ test('shows the list only with the key, and as text', async () => {
   assert.equal((await get('/usage?sort=constructor', login('긴 key'))).status, 200);
   env.USAGE_KEY = undefined;
   assert.equal((await get('/usage', login('undefined'))).status, 401);
-});
-
-test('keeps the path out of the record of a font, does not count HEAD, and lets answers be kept', async () => {
-  const font = await get('/v1.028/note.woff2', { referer: 'https://a.example.com/members/kim?x=1' });
-  await get('/v1.028/note.woff2', { origin: 'https://b.example.com' }, 'HEAD');
-  assert.deepEqual(uses().map(use => use.place), ['a.example.com']);
-  assert.equal(font.headers.get('cache-control'), 'public, max-age=2592000');
-  assert.equal(font.headers.get('cross-origin-resource-policy'), 'cross-origin');
-  assert.equal(font.headers.get('etag'), 'W/"1"');
-  assert.deepEqual(asked[0][1].cf, { cacheEverything: true, cacheTtlByStatus: { '200-299': 31536000, '400-599': 60 } });
-  assert.equal((await get('/badge.svg')).headers.get('cache-control'), 'public, max-age=86400');
 });
 
 test('counts days in Korean time, sorts, and takes pages of one site as one place', async () => {

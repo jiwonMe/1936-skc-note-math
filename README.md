@@ -281,7 +281,7 @@ python3 site/home.py ../jiwonme.github.io/index.html  # jiwonme.github.io의 첫
 
 ## 사용처 집계
 
-CSS 다음에 아래 코드를 넣으면 폰트를 `font.jiwon.me`에서 받아 오고, 어느 사이트에서 쓰는지 기록합니다. 이 서버가 멈추면 폰트를 jsDelivr에서 대신 받습니다. 기록을 원하지 않으면 이 코드를 빼세요.
+CSS 다음에 아래 코드를 넣으면 폰트 요청이 `font.jiwon.me`를 거쳐 가고, 이 서버가 어느 사이트에서 쓰는지 기록합니다. 폰트 파일은 jsDelivr에서 받으며, 서버가 멈추면 곧바로 jsDelivr에 요청합니다. 기록을 원하지 않으면 이 코드를 빼세요.
 
 ```html
 <style>
@@ -302,7 +302,7 @@ CSS 다음에 아래 코드를 넣으면 폰트를 `font.jiwon.me`에서 받아 
 <a href="https://jiwonme.github.io/1936-skc-note-math/"><img src="https://font.jiwon.me/badge.svg" alt="1936 SKC Note Math" height="32" referrerpolicy="no-referrer-when-downgrade"></a>
 ```
 
-서버는 [worker.js](cdn/worker.js) 하나이며 Cloudflare Workers에서 실행하고 D1에 기록합니다. 폰트는 jsDelivr에서 태그에 맞는 파일을 가져오므로 새 버전을 내도 서버를 고칠 필요가 없습니다. 목록은 `https://font.jiwon.me/usage`에서 볼 수 있습니다. 암호는 `USAGE_KEY`의 값이고 사용자 이름은 비워 두어도 됩니다.
+서버는 [worker.js](cdn/worker.js) 하나이며 Cloudflare Workers에서 실행하고 D1에 기록합니다. 기록을 마치면 jsDelivr에 있는 같은 버전의 파일로 넘겨주므로 새 버전을 내도 서버를 고칠 필요가 없습니다. 목록은 `https://font.jiwon.me/usage`에서 볼 수 있습니다. 암호는 `USAGE_KEY`의 값이고 사용자 이름은 비워 두어도 됩니다.
 
 ```sh
 node --test cdn/worker.test.js

@@ -1,7 +1,7 @@
-// Hands out the web font and writes down which sites use it: the name of the
-// site, the day and a count. Nothing about the visitor is kept.
+// Writes down which sites use the web font, then sends the browser on to the file.
+// Kept are the name of the site, the day and a count, and nothing about the visitor.
 const FONT = 'https://cdn.jsdelivr.net/gh/jiwonMe/1936-skc-note-math@';
-const BADGE = 'https://jiwonme.github.io/1936-skc-note-math/assets/badge.svg';
+const HOME = 'https://jiwonme.github.io/1936-skc-note-math/';
 const DAY = 86400;
 
 export default {
@@ -9,28 +9,24 @@ export default {
     const url = new URL(request.url);
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405, headers: { allow: 'GET, HEAD' } });
     if (url.pathname === '/usage') return usage(request, env);
-    if (url.pathname === '/') return Response.redirect('https://jiwonme.github.io/1936-skc-note-math/#use', 302);
+    if (url.pathname === '/') return Response.redirect(`${HOME}#use`, 302);
 
-    const [, version] = url.pathname.match(/^\/(v\d+\.\d+)\/note\.woff2$/) ?? [];
+    const [, version] = url.pathname.match(/^\/(v\d{1,3}\.\d{1,4})\/note\.woff2$/) ?? [];
     const badge = url.pathname === '/badge.svg';
     if (!version && !badge) return new Response('Not found', { status: 404 });
 
-    const known = request.headers.get('if-none-match');
-    const file = await fetch(badge ? BADGE : `${FONT}${version}/docs/assets/note.woff2`, {
-      headers: known ? { 'if-none-match': known } : {},
-      cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': badge ? DAY : 365 * DAY, '400-599': 60 } },
-    });
-    if (request.method === 'GET' && (file.ok || file.status === 304)) {
-      const place = badge ? siteOf(request.headers.get('referer'), url, true)
-        // Chrome and Firefox name the site in Origin, but in Referer the style sheet, if it is a file. Safari sends only Referer.
-        : siteOf(request.headers.get('origin') ?? request.headers.get('referer'), url);
-      if (place) ctx.waitUntil(record(env.DB, place, badge ? 'badge' : 'font', version ?? ''));
-    }
-    const headers = new Headers({ 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin', 'x-content-type-options': 'nosniff' });
-    for (const key of ['content-type', 'etag']) if (file.headers.has(key)) headers.set(key, file.headers.get(key));
-    // A browser asks again once a month, or once a day for the badge, so a site still in use stays on the list.
-    headers.set('cache-control', file.ok || file.status === 304 ? `public, max-age=${badge ? DAY : 30 * DAY}` : 'no-store');
-    return new Response(file.body, { status: file.status, headers });
+    const place = badge ? siteOf(request.headers.get('referer'), url, true)
+      // Chrome and Firefox name the site in Origin, but in Referer the style sheet, if it is a file. Safari sends only Referer.
+      : siteOf(request.headers.get('origin') ?? request.headers.get('referer'), url);
+    if (place && request.method === 'GET') ctx.waitUntil(record(env.DB, place, badge ? 'badge' : 'font', version ?? ''));
+
+    // The browser fetches the file itself: jsDelivr turns some requests from Workers away.
+    // It asks here again once a month, or once a day for the badge, so a site still in use stays on the list.
+    return new Response(null, { status: 302, headers: {
+      location: badge ? `${HOME}assets/badge.svg` : `${FONT}${version}/docs/assets/note.woff2`,
+      'cache-control': `public, max-age=${badge ? DAY : 30 * DAY}`,
+      'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin',
+    } });
   },
 };
 
