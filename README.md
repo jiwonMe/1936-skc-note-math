@@ -263,7 +263,7 @@ for f in dist/*.pdf; do pdffonts "$f"; done   # Poppler로 대체 폰트 확인
 
 ## 웹 페이지
 
-GitHub Pages는 `main` 브랜치의 [docs](docs/)를 게시합니다. 소개 페이지는 스크롤에 맞춰 획을 하나씩 그리고 그 사이로 카메라를 움직입니다. 그리는 코드는 [stage.js](docs/stage.js) 하나이며 외부 라이브러리를 쓰지 않습니다. 배경의 모눈종이도 같은 3차원 공간에 있고, 초점에서 멀어질수록 점점 흐려집니다. 동작 줄이기를 켜면 장면마다 완성된 그림 한 장을 보여 주고, 스크립트를 쓸 수 없으면 글과 [Typst 견본](specimens.typ)만 남습니다.
+GitHub Pages는 `main` 브랜치의 [docs](docs/)를 게시합니다. [jiwonme.github.io](https://jiwonme.github.io/)의 첫 화면도 같은 페이지입니다. 그 저장소에는 HTML 한 장만 있고 나머지 파일은 여기 것을 불러오므로, `docs/index.html`을 고치면 `site/home.py`로 다시 만들어 올려야 합니다. 소개 페이지는 스크롤에 맞춰 획을 하나씩 그리고 그 사이로 카메라를 움직입니다. 그리는 코드는 [stage.js](docs/stage.js) 하나이며 외부 라이브러리를 쓰지 않습니다. 배경의 모눈종이도 같은 3차원 공간에 있고, 초점에서 멀어질수록 점점 흐려집니다. 동작 줄이기를 켜면 장면마다 완성된 그림 한 장을 보여 주고, 스크립트를 쓸 수 없으면 글과 [Typst 견본](specimens.typ)만 남습니다.
 
 [소개글](https://jiwonme.github.io/1936-skc-note-math/about.html)은 [article.md](article/article.md)와 [figures.typ](article/figures.typ)에서 만듭니다. 글을 고치면 `site/article.py`를 다시 실행합니다.
 
@@ -274,6 +274,7 @@ uv run site/strokes.py                        # docs/assets/strokes.json
 uv run site/article.py                        # docs/about.html (소개글)
 uv run site/serif.py GowunBatang-Regular.ttf  # docs/assets/serif.woff2
 uv run site/cover.py                          # docs/assets/cover.png, og.png (설치된 Chrome 필요)
+python3 site/home.py ../jiwonme.github.io/index.html  # jiwonme.github.io의 첫 화면
 ```
 
 수식 입력에는 [MathLive](https://mathlive.io/)를 쓰고, 결과는 KaTeX로 MathML로 바꿔 이 폰트로 보여 줍니다. 브라우저의 조판은 Typst와 다를 수 있습니다. 테마는 시스템 설정을 따르며 직접 고른 모드는 브라우저에 저장합니다.
