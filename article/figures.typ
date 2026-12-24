@@ -8,7 +8,7 @@
 #let new = "1936 SKC Note Math"
 #let old = "KCC-Sonkeechung Fill2 Math"
 #let red = rgb("#ff3600")
-#set page(width: if narrow { 345pt } else { 720pt }, height: auto, margin: if web { (x: 1pt, y: 6pt) } else { (x: 40pt, y: 44pt) }, fill: if web { none } else { white })
+#set page(width: if narrow { 345pt } else { 720pt }, height: auto, margin: if web { (x: 1pt, top: 6pt, bottom: 14pt) } else { (x: 40pt, y: 44pt) }, fill: if web { none } else { white })
 #set text(font: new, size: if narrow { 21pt } else { 24pt }, fill: luma(17), lang: "ko")
 #set par(leading: 0.75em)
 #show math.equation: set text(font: new)

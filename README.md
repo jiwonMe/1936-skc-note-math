@@ -2,7 +2,7 @@
 
 [![모눈종이에 1936 SKC Note Math로 쓴 문장 ‘모든 획은 원의 합이다’와 푸리에 급수](docs/assets/cover.png)](https://jiwonme.github.io/1936-skc-note-math/)
 
-**[소개 페이지에서 직접 써보기](https://jiwonme.github.io/1936-skc-note-math/)** · **[소개글](https://jiwonme.github.io/1936-skc-note-math/about.html)** · **[최신 TTF 다운로드](https://github.com/jiwonMe/1936-skc-note-math/releases/latest/download/1936SKCNoteMath-Regular.ttf)** · **[폰트와 예제 ZIP](https://github.com/jiwonMe/1936-skc-note-math/releases/latest/download/1936SKCNoteMath.zip)** · [릴리스 기록](https://github.com/jiwonMe/1936-skc-note-math/releases)
+**[소개 페이지에서 직접 써보기](https://jiwonme.github.io/1936-skc-note-math/)** · **[만든 과정](https://jiwonme.github.io/1936-skc-note-math/#about)** · **[최신 TTF 다운로드](https://github.com/jiwonMe/1936-skc-note-math/releases/latest/download/1936SKCNoteMath-Regular.ttf)** · **[폰트와 예제 ZIP](https://github.com/jiwonMe/1936-skc-note-math/releases/latest/download/1936SKCNoteMath.zip)** · [릴리스 기록](https://github.com/jiwonMe/1936-skc-note-math/releases)
 
 한글 설명과 분수, 근호, 적분 기호가 한 사람이 쓴 풀이처럼 어울리도록 만든 손글씨 폰트입니다. 데스크톱에서는 TTF를 설치하고, Typst 웹에서는 프로젝트에 TTF를 올려 사용하세요.
 
@@ -144,7 +144,7 @@ $ x = (-b plus.minus sqrt(b^2-4a c))/(2a) $
 
 수식의 굵은 글씨는 `\mathbf{F}` 대신 `\symbf{F}`로 씁니다.
 
-LaTeX 수식은 `\sin`을 한 글자씩 놓기 때문에 이어 쓴 글리프가 나오지 않습니다. 이어 쓰려면 글꼴 설정 다음에 아래 코드를 넣으세요. 단위는 `\mathrm{km}` 대신 `\text{km}`로 씁니다.
+LaTeX 수식은 `\sin`을 한 글자씩 놓기 때문에 이어 쓴 글리프가 나오지 않습니다. 이어 쓰려면 폰트 설정 다음에 아래 코드를 넣으세요. 단위는 `\mathrm{km}` 대신 `\text{km}`로 씁니다.
 
 ```latex
 \makeatletter
@@ -221,7 +221,7 @@ uv run build.py --all     # 00~27회차 검수지 렌더링
 for f in dist/*.pdf; do pdffonts "$f"; done   # Poppler로 대체 폰트 확인
 ```
 
-`uv run build.py 7`처럼 특정 단계만 실행하면 7회차 TTF가 **같은 출력 경로**를 덮어쓴다. 최종본으로 돌아가려면 인수 없이 실행한다. 원본은 읽기 전용 입력이다. 원본 읽기 중 fontTools의 `Coverage is not sorted by glyph ids` 경고가 발생한다. 출력에서는 MATH의 커버리지와 대응 레코드를 함께 정렬하며, 다시 열어 정렬·변형 크기의 증가 순서·한글 보존을 검사한다. 별도의 시스템 글꼴을 사용하지 않고 컴파일한 PDF 16개에서 이 폰트 하나만 확인했다.
+`uv run build.py 7`처럼 특정 단계만 실행하면 7회차 TTF가 **같은 출력 경로**를 덮어쓴다. 최종본으로 돌아가려면 인수 없이 실행한다. 원본은 읽기 전용 입력이다. 원본 읽기 중 fontTools의 `Coverage is not sorted by glyph ids` 경고가 발생한다. 출력에서는 MATH의 커버리지와 대응 레코드를 함께 정렬하며, 다시 열어 정렬·변형 크기의 증가 순서·한글 보존을 검사한다. 별도의 시스템 폰트를 사용하지 않고 컴파일한 PDF 16개에서 이 폰트 하나만 확인했다.
 
 ## 렌더링 기록
 
@@ -229,7 +229,7 @@ for f in dist/*.pdf; do pdffonts "$f"; done   # Poppler로 대체 폰트 확인
 
 | 회차 | 렌더링에서 확인한 문제와 수정 |
 |---|---|
-| [01](rounds/01.png) | 빼기·곱셈점이 다른 글꼴로 나와 `− ⋅ ∓` 추가 |
+| [01](rounds/01.png) | 빼기·곱셈점이 다른 폰트로 나와 `− ⋅ ∓` 추가 |
 | [02](rounds/02.png) | 등호가 좁고 근삿값이 높아 연산자 폭과 기울기를 수학축에 맞춤 |
 | [03](rounds/03.png) | 사선처럼 보이는 숫자 1에 시작 획을 넣고 숫자 좌우 여백 정리 |
 | [04](rounds/04.png) | 중첩 분수에서 짧은 근호를 17단계로 다시 그림 |
@@ -241,7 +241,7 @@ for f in dist/*.pdf; do pdffonts "$f"; done   # Poppler로 대체 폰트 확인
 | [10](rounds/10.png) | 화살표·모자·윗줄·물결의 폭별 윤곽과 악센트 부착점 추가 |
 | [11](rounds/11.png) | 그리스 대문자 매핑 오류 교정, 라틴 문자와 닮은 α ν ρ θ 수정 |
 | [12](rounds/12.png) | 변수 𝑥와 ×를 구별하고 이탤릭 문자 여백 및 적분 하한 위치 재조정 |
-| [13](rounds/13.png) | 집합 기호에 섞인 대체 글꼴 제거, 다섯 수 체계의 이중 획 통일 |
+| [13](rounds/13.png) | 집합 기호에 섞인 대체 폰트 제거, 다섯 수 체계의 이중 획 통일 |
 | [14](rounds/14.png) | 행렬 줄임표·천장·바닥·꺾쇠 추가, 본문 크기에서 ≤ ≥ 간격 조정 |
 | [15](rounds/15.png) | 꺾쇠·수직선·이중 수직선의 높이를 19단계로 통일하고 ∣ 추가 |
 | [16](rounds/16.png) | ℏ, †, 𝕀, 𝟙, ℋ, 그리스 변형 문자와 스핀 화살표 조정 |
@@ -265,13 +265,13 @@ for f in dist/*.pdf; do pdffonts "$f"; done   # Poppler로 대체 폰트 확인
 
 GitHub Pages는 `main` 브랜치의 [docs](docs/)를 게시합니다. [jiwonme.github.io](https://jiwonme.github.io/)의 첫 화면도 같은 페이지입니다. 그 저장소에는 HTML 한 장만 있고 나머지 파일은 여기 것을 불러오므로, `docs/index.html`을 고치면 `site/home.py`로 다시 만들어 올려야 합니다. 소개 페이지는 스크롤에 맞춰 획을 하나씩 그리고 그 사이로 카메라를 움직입니다. 그리는 코드는 [stage.js](docs/stage.js) 하나이며 외부 라이브러리를 쓰지 않습니다. 배경의 모눈종이도 같은 3차원 공간에 있고, 초점에서 멀어질수록 점점 흐려집니다. 동작 줄이기를 켜면 장면마다 완성된 그림 한 장을 보여 주고, 스크립트를 쓸 수 없으면 글과 [Typst 견본](specimens.typ)만 남습니다.
 
-[소개글](https://jiwonme.github.io/1936-skc-note-math/about.html)은 [article.md](article/article.md)와 [figures.typ](article/figures.typ)에서 만듭니다. 글을 고치면 `site/article.py`를 다시 실행합니다.
+‘조판한 수식’의 풀이 그림과 OpenType 기능, 아직 없는 것, [만든 과정](https://jiwonme.github.io/1936-skc-note-math/#about), 정보는 소개글 원고인 [article.md](article/article.md)와 [figures.typ](article/figures.typ)에서 가져옵니다. 원고의 ‘1936이라는 이름’과 ‘사용 방법’은 페이지에 따로 쓴 내용이 있어 가져오지 않습니다. 원고를 고치고 `site/article.py`를 실행하면 `docs/index.html`의 `<!-- article: … -->` 표시 사이가 새로 채워집니다. 예전 소개글 주소인 `about.html`은 그 자리로 넘어갑니다.
 
 획은 [strokes.py](site/strokes.py)가 [Typst로 조판한 글자](site/stage.typ)와 [선화](site/)를 중심선으로 바꿔 만듭니다. 나무 선화는 이미지 생성 도구로 그렸습니다. 본문 명조는 [고운바탕](https://github.com/yangheeryu/Gowun-Batang)(SIL OFL)에서 페이지에 쓰인 글자만 추린 것이라 글을 고치면 다시 만들어야 합니다.
 
 ```sh
 uv run site/strokes.py                        # docs/assets/strokes.json
-uv run site/article.py                        # docs/about.html (소개글)
+uv run site/article.py                        # docs/index.html 속 소개글, docs/assets/figures
 uv run site/serif.py GowunBatang-Regular.ttf  # docs/assets/serif.woff2
 uv run site/cover.py                          # docs/assets/cover.png, og.png (설치된 Chrome 필요)
 python3 site/home.py ../jiwonme.github.io/index.html  # jiwonme.github.io의 첫 화면
