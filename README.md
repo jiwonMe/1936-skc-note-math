@@ -1,12 +1,16 @@
 # 1936 SKC Note Math
 
-[![1936 SKC Note Math — 한글과 수식을 한 필체로 쓰는 손글씨 폰트](docs/assets/cover.png)](https://jiwonme.github.io/songijeong-math-font/)
+[![모눈종이에 1936 SKC Note Math로 쓴 문장 ‘모든 획은 원의 합이다’와 푸리에 급수](docs/assets/cover.png)](https://jiwonme.github.io/songijeong-math-font/)
 
 **[소개 페이지에서 직접 써보기](https://jiwonme.github.io/songijeong-math-font/)** · **[최신 TTF 다운로드](https://github.com/jiwonMe/songijeong-math-font/releases/latest/download/1936SKCNoteMath-Regular.ttf)** · **[폰트와 예제 ZIP](https://github.com/jiwonMe/songijeong-math-font/releases/latest/download/1936SKCNoteMath.zip)** · [릴리스 기록](https://github.com/jiwonMe/songijeong-math-font/releases)
 
 한글 설명과 분수, 근호, 적분 기호가 한 사람이 쓴 풀이처럼 어울리도록 만든 손글씨 폰트입니다. 데스크톱에서는 TTF를 설치하고, Typst 웹에서는 프로젝트에 TTF를 올려 사용하세요.
 
 **제작자: 박지원([park@jiwon.me](mailto:park@jiwon.me))**
+
+## v1.025 · OFL 라이선스
+
+원작 KCC 손기정체의 이용 조건을 CC BY로 잘못 적었던 것을 [SIL Open Font License 1.1](OFL.txt)로 바로잡았습니다. 폰트 파일 정보를 고치고 라이선스 문서를 함께 배포합니다. 글자 모양과 조판은 v1.024와 같습니다.
 
 ## v1.024 · 정확성, 늘어나는 기호, 문자 범위, 질감
 
@@ -148,15 +152,15 @@ CSS는 첨자용 글리프(`ssty`)와 역슬래시(`ss01`)를 고릅니다. `not
 </script>
 ```
 
-본문 안에 넣을 때는 `<div>`를 `<span>`으로 바꾸고 MathJax는 `display: false`, KaTeX는 `displayMode: false`로 설정하세요. 웹폰트를 재배포할 때는 [원작과 변경 사항](NOTICE.md)을 표시해 주세요.
+본문 안에 넣을 때는 `<div>`를 `<span>`으로 바꾸고 MathJax는 `display: false`, KaTeX는 `displayMode: false`로 설정하세요. 웹폰트를 재배포할 때는 [라이선스 문서](OFL.txt)를 함께 넣어 주세요.
 
 ## 재현 및 검증
 
 Typst 0.15.1, Python 3.12, uv로 확인했다. `build.py`에 의존성 버전이 고정되어 있다.
 
 ```sh
-uv run build.py           # 최종 TTF, 예문 PDF 및 이미지, 검수지와 비교 이미지
-uv run build.py --all     # 00~23회차 검수지 렌더링
+uv run build.py           # 최종 TTF와 웹폰트, 배포용 ZIP, 예문 PDF 및 이미지, 검수지와 비교 이미지
+uv run build.py --all     # 00~24회차 검수지 렌더링
 for f in dist/*.pdf; do pdffonts "$f"; done   # Poppler로 대체 폰트 확인
 ```
 
@@ -191,6 +195,7 @@ for f in dist/*.pdf; do pdffonts "$f"; done   # Poppler로 대체 폰트 확인
 | [21](rounds/21.png) | 괄호·근호·화살표·악센트를 이어 붙여 연장, 묶음 괄호와 역슬래시 추가 |
 | [22](rounds/22.png) | 관계 기호와 큰 연산자, 겹선체·필기체 대문자, 악센트 라틴 문자 추가 |
 | [23](rounds/23.png) | 첨자 전용 글리프, 고정폭 숫자, 세운 함수 이름, 힌팅 제거 |
+| [24](rounds/24.png) | 그림은 23회차와 같음. 폰트 정보의 라이선스를 OFL로 정정 |
 
 최종 14,576 글리프, 신규 유니코드 568자. 수직 64종 693개, 수평 59종 243개의 변형 레코드와 이어 붙이는 규칙 89개가 있다(기본 크기와 첨자용 포함). `()[]{}|‖⌈⌉⌊⌋√`와 화살표, 윗줄, 묶음 괄호는 길이 제한 없이 늘어난다. 기울어지거나 굽은 획은 이어 붙이지 않아 꺾쇠는 7.9em, 모자와 물결은 6.4em, 사선은 4.8em이 최대다. ⟦⟧와 ⟪⟫도 7.3em까지만 있다. 여기에 없는 수학 기호는 대체 폰트가 필요하다.
 
@@ -198,7 +203,7 @@ for f in dist/*.pdf; do pdffonts "$f"; done   # Poppler로 대체 폰트 확인
 
 ## 웹 페이지
 
-GitHub Pages는 `main` 브랜치의 [docs](docs/)를 게시합니다. 소개 페이지는 스크롤에 맞춰 획을 하나씩 그리고 그 사이로 카메라를 움직입니다. 그리는 코드는 [stage.js](docs/stage.js) 하나이며 외부 라이브러리를 쓰지 않습니다. 동작 줄이기를 켜면 장면마다 완성된 그림 한 장을 보여 주고, 스크립트를 쓸 수 없으면 글과 [Typst 견본](specimens.typ)만 남습니다.
+GitHub Pages는 `main` 브랜치의 [docs](docs/)를 게시합니다. 소개 페이지는 스크롤에 맞춰 획을 하나씩 그리고 그 사이로 카메라를 움직입니다. 그리는 코드는 [stage.js](docs/stage.js) 하나이며 외부 라이브러리를 쓰지 않습니다. 배경의 모눈종이도 같은 3차원 공간에 있고, 초점에서 멀어질수록 점점 흐려집니다. 동작 줄이기를 켜면 장면마다 완성된 그림 한 장을 보여 주고, 스크립트를 쓸 수 없으면 글과 [Typst 견본](specimens.typ)만 남습니다.
 
 획은 [strokes.py](site/strokes.py)가 [Typst로 조판한 글자](site/stage.typ)와 [선화](site/)를 중심선으로 바꿔 만듭니다. 나무 선화는 이미지 생성 도구로 그렸습니다. 본문 명조는 [고운바탕](https://github.com/yangheeryu/Gowun-Batang)(SIL OFL)에서 페이지에 쓰인 글자만 추린 것이라 글을 고치면 다시 만들어야 합니다.
 
@@ -209,6 +214,6 @@ uv run site/serif.py GowunBatang-Regular.ttf  # docs/assets/serif.woff2
 
 수식 입력에는 [MathLive](https://mathlive.io/)를 쓰고, 결과는 KaTeX로 MathML로 바꿔 이 폰트로 보여 줍니다. 브라우저의 조판은 Typst와 다를 수 있습니다. 테마는 시스템 설정을 따르며 직접 고른 모드는 브라우저에 저장합니다.
 
-## 저작자 표시
+## 라이선스와 저작자 표시
 
-원작: [KCC 손기정체](https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13305046&menuNo=200023) © 2022 한국저작권위원회. 수식 글리프와 조판 정보를 수정한 비공식 파생 서체입니다. [출처와 이용 조건, 변경 사항](NOTICE.md)을 확인해 주세요.
+폰트는 [SIL Open Font License 1.1](OFL.txt)로 배포합니다. 원작: [KCC 손기정체](https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13305046&menuNo=200023) © 2022 한국저작권위원회. 수식 글리프와 조판 정보를 수정한 비공식 파생 서체입니다. [출처와 이용 조건, 변경 사항](NOTICE.md)을 확인해 주세요.

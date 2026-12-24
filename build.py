@@ -1,17 +1,20 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["fonttools==4.69.1", "skia-pathops==0.9.2", "pillow==13.0.0"]
+# dependencies = ["fonttools==4.69.1", "skia-pathops==0.9.2", "pillow==13.0.0", "brotli==1.2.0"]
 # ///
 """Build cumulative design proofs from the unmodified source (1000 units/em)."""
 import argparse
 from copy import deepcopy
 from pathlib import Path
+import shutil
 import subprocess
 import unicodedata
+from zipfile import ZIP_DEFLATED, ZipFile
 
 from PIL import Image, ImageChops
 
 import pathops
+from fontTools import subset
 from fontTools.otlLib import builder
 from fontTools.otlLib.builder import buildMathTable
 from fontTools.pens.areaPen import AreaPen
@@ -26,6 +29,10 @@ from fontTools.ttLib.tables._g_l_y_f import GlyphCoordinates
 SOURCE = Path('draft-composite-songijeong-math.ttf')
 TARGET = Path('dist/1936SKCNoteMath-Regular.ttf')
 FAMILY = '1936 SKC Note Math'
+WEB = Path('docs/assets')
+COPYRIGHT = 'Modifications © 2026 Jiwon Park (park@jiwon.me).'
+LICENSE = ('This Font Software is licensed under the SIL Open Font License, Version 1.1. '
+           'This license is available with a FAQ at: https://openfontlicense.org')
 # Order of the 58 Greek slots in each styled block of Mathematical Alphanumerics.
 GREEK = 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨΩ∇αβγδεζηθικλμνξοπρςστυφχψω∂ϵϑϰϕϱϖ'
 SETS = {'ss01': 'Math in browsers', 'ss02': 'Upright function names'}
@@ -1382,6 +1389,21 @@ class Design:
         self.font['prep'].program.fromBytecode(bytes.fromhex('b801ff85b0048d'))
         self.font['head'].flags &= ~0b11100
 
+    def step24(self):
+        # The original is under the OFL. A derivative has to stay under it, name
+        # it in the file and carry every copyright notice, and OFL fonts have no
+        # embedding limits. Nothing is drawn in this round.
+        names = self.font['name']
+        notice = names.getDebugName(0)
+        for lang, about in (
+                (0x409, 'Unofficial derivative of KCC-Sonkeechung by Korea Copyright Commission. '
+                        'Hangul outlines unchanged; mathematics by Jiwon Park, park@jiwon.me.'),
+                (0x412, '한국저작권위원회 KCC 손기정체의 비공식 파생 서체. '
+                        '한글 윤곽은 원작 그대로이며 수식은 박지원(park@jiwon.me)이 다듬었습니다.')):
+            for name, text in ((0, f'{notice} {COPYRIGHT}'), (10, about), (13, LICENSE), (14, 'https://openfontlicense.org')):
+                names.setName(text, name, 3, 1, lang)
+        self.font['OS/2'].fsType = 0
+
     def finish(self):
         # Combining marks carry no width and are skipped by kerning.
         classes = self.font['GDEF'].table.GlyphClassDef.classDefs
@@ -1392,10 +1414,6 @@ class Design:
         self.font['OS/2'].recalcAvgCharWidth(self.font)
         names = self.font['name']
         names.removeNames(platformID=1)
-        names.setName('Unofficial derivative of KCC-Sonkeechung (KCC, CC BY). '
-                      'Hangul outlines unchanged; mathematics by Jiwon Park, park@jiwon.me.', 10, 3, 1, 0x409)
-        names.setName('KCC 손기정체(한국저작권위원회, CCL 저작자표시)의 비공식 파생 서체. '
-                      '한글 윤곽은 원작 그대로이며 수식은 박지원(park@jiwon.me)이 다듬었습니다.', 10, 3, 1, 0x412)
 
     def export(self, stage):
         f = self.font
@@ -1451,6 +1469,12 @@ def validate():
     assert result['name'].getBestFamilyName() == FAMILY
     assert result['name'].getDebugName(6) == TARGET.stem
     assert result['name'].getDebugName(5) == 'Version ' + version_of(LAST)
+    names = result['name']
+    for lang in (0x409, 0x412):
+        text = {n: names.getName(n, 3, 1, lang).toUnicode() for n in (0, 10, 13, 14)}
+        assert source['name'].getDebugName(0) in text[0] and COPYRIGHT in text[0]
+        assert text[13] == LICENSE and text[14] == 'https://openfontlicense.org'
+    assert not any('CC BY' in str(r) or 'CCL' in str(r) for r in names.names) and result['OS/2'].fsType == 0
     before, after = source.getBestCmap(), result.getBestCmap()
     def drawing(font, name):
         g = font['glyf'][name]
@@ -1516,6 +1540,23 @@ def validate():
     print(f'{len(after)-len(before)} new characters; 11,172 Hangul syllables unchanged')
 
 
+def publish():
+    # The web font keeps every character and all names, so the licence travels
+    # with it. Only glyph names go.
+    subset.main([str(TARGET), '--unicodes=*', '--layout-features=*', '--name-IDs=*', '--name-languages=*', '--no-hinting',
+                 '--flavor=woff2', f'--output-file={WEB / "note.woff2"}'])
+    for doc in DOCS:
+        shutil.copy(f'dist/{doc}.pdf', WEB)
+    shutil.copy('OFL.txt', WEB)
+    # One flat folder that compiles as it is. The second name keeps old links alive.
+    files = [TARGET, *(Path(f'dist/{doc}.pdf') for doc in DOCS), *sorted(Path('.').glob('*.typ')), Path('OFL.txt'),
+             Path('NOTICE.md'), *(WEB / name for name in ('note.woff2', 'note-math.css', 'note-math.js'))]
+    for name in ('1936SKCNoteMath.zip', 'SongijeongNoteMath.zip'):
+        with ZipFile(Path('dist', name), 'w', ZIP_DEFLATED) as archive:
+            for file in files:
+                archive.write(file, file.name)
+
+
 def compare():
     # Compare the same example rows rather than resizing different paragraphs.
     images = [Image.open(path).convert('RGB') for path in ('rounds/00.png', 'dist/proof.png')]
@@ -1553,6 +1594,7 @@ def main():
             compile_typst('proof.typ', 'rounds/00.png', 0)
         compile_typst('proof.typ', 'dist/proof.png', LAST)
         compare()
+        publish()
 
 
 if __name__ == '__main__':

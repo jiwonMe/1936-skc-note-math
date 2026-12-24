@@ -1,5 +1,6 @@
 /* 1936 SKC Note Math for MathML. Keep note.woff2 in the same folder and wrap
-   formulas in an element with class="note". */
+   formulas in an element with class="note". The font is under the SIL Open Font
+   License 1.1: https://jiwonme.github.io/songijeong-math-font/assets/OFL.txt */
 @font-face {
   font-family: '1936 SKC Note Math';
   src: url('note.woff2') format('woff2');
