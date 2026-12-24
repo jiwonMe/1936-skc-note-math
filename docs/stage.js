@@ -17,12 +17,13 @@ const times = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 
 const INKS = {
-  light: { ink: '#292721', clay: '#7f3b2b', slate: '#4b5a63', sage: '#525e49', ochre: '#7a6130', grid: '#5a6a72' },
-  dark: { ink: '#d9d3c5', clay: '#c98a76', slate: '#93a3ad', sage: '#98a58c', ochre: '#bfa167', grid: '#93a3ad' },
+  light: { ink: '#111111', red: '#ff3600', mid: '#5c5c5c', soft: '#474747', grid: '#6b6b6b' },
+  dark: { ink: '#e8e8e8', red: '#ff4416', mid: '#a0a0a0', soft: '#b4b4b4', grid: '#a0a0a0' },
 };
+// Greys without a tint, so that the red is the only colour on the page.
 const FIELDS = {
-  light: { cover: '#d6d1c4', course: '#bac0bb', lead: '#b4babd', integral: '#cbc5b7', note: '#d9d4c8', bracket: '#c9bbad', oak: '#b9bfab', paper: '#dad5c9' },
-  dark: { cover: '#1f1d1a', course: '#1c2122', lead: '#1b2025', integral: '#221f1b', note: '#1f1d1a', bracket: '#261f1c', oak: '#1d211b', paper: '#1f1d1a' },
+  light: { cover: '#e3e3e3', course: '#cfcfcf', lead: '#c4c4c4', integral: '#dadada', note: '#e8e8e8', bracket: '#d4d4d4', oak: '#c9c9c9', paper: '#e3e3e3' },
+  dark: { cover: '#0e0e0e', course: '#161616', lead: '#1b1b1b', integral: '#131313', note: '#0e0e0e', bracket: '#0a0a0a', oak: '#181818', paper: '#0e0e0e' },
 };
 
 // Kilometres and seconds of the winner. Zero is the line itself.
@@ -120,7 +121,7 @@ function build(source) {
     const gap = name => name === 'every' ? .3 * k : 0;
     let x = -words.reduce((sum, w, i) => sum + width(w, k) + (words[i + 1] ? gap(w) : 0), 0) / 2;
     return words.map(name => {
-      const d = write(name, k, 0, 0, { ...flat(x, z), gap: k * .16, tint: name === 'circle' ? 'clay' : 'ink' });
+      const d = write(name, k, 0, 0, { ...flat(x, z), gap: k * .16, tint: name === 'circle' ? 'red' : 'ink' });
       x += width(name, k) + gap(name);
       return d;
     });
@@ -132,14 +133,14 @@ function build(source) {
   // fifty units so that only the near ones are projected.
   W.course = [];
   for (let from = -START; from < LENGTH; from += 50) {
-    const d = make({ r: times(Z, -1), u: X, tint: 'clay', gap: 0, fade: 3, min: 1.2 }), end = Math.min(LENGTH, from + 50), points = [];
+    const d = make({ r: times(Z, -1), u: X, tint: 'red', gap: 0, fade: 3, min: 1.2 }), end = Math.min(LENGTH, from + 50), points = [];
     for (let x = from; x <= end + .01; x += 2.5) points.push(x, Math.sin(x * .061) * .34 + Math.sin(x * .17 + 1) * .13, .17 + Math.sin(x * .4) * .018);
     d.stroke(points).close();
     d.reach = [from, end];
     W.course.push(d);
   }
   W.start = line(make({ r: X, u: times(Z, -1), fade: 1, min: .9 }), [-7, 0], [7, 0], .2).close();
-  W.finish = line(make({ r: X, u: times(Z, -1), o: [0, 0, -LENGTH], tint: 'clay', fade: 1, min: .9 }), [-7, 0], [7, 0], .2).close();
+  W.finish = line(make({ r: X, u: times(Z, -1), o: [0, 0, -LENGTH], tint: 'red', fade: 1, min: .9 }), [-7, 0], [7, 0], .2).close();
 
   // Woods up to 13 km, then the straight motorway, and woods again from 30 km.
   W.trees = [];
@@ -149,14 +150,14 @@ function build(source) {
   for (const [from, to] of [[.35, 13], [30, 41.6]]) for (const hand of [-1, 1]) {
     for (let x = at(from) + chance(0, 12); x < at(to); x += chance(9, 19)) {
       if (SPLITS.some(([km], i) => (i % 2 ? -1 : 1) === hand && Math.abs(at(km) + 22 - x) < 42)) continue;
-      const tall = chance(9, 15), d = make({ o: [hand * chance(7.5, 30), 0, -x], r: times(X, chance(0, 1) < .5 ? -1 : 1), tint: 'sage', fade: 1, grow: true });
+      const tall = chance(9, 15), d = make({ o: [hand * chance(7.5, 30), 0, -x], r: times(X, chance(0, 1) < .5 ? -1 : 1), tint: 'soft', fade: 1, grow: true });
       d.reach = x;
       W.trees.push(write(kinds[Math.floor(chance(0, kinds.length - .001))], tall, 0, 0, null, d).close());
     }
   }
   W.marks = SPLITS.map(([km], i) => {
     const hand = i % 2 ? -1 : 1, o = [hand * 3.2, 0, -at(km)];
-    const words = [['km' + i, 4.9, 'ink'], ['at' + i, 2.8, 'slate']].map(([name, y, tint]) => {
+    const words = [['km' + i, 4.9, 'ink'], ['at' + i, 2.8, 'mid']].map(([name, y, tint]) => {
       const w = width(name, 1.9), x = hand > 0 ? 0 : -w, d = write(name, 1.9, x, y, { o, tint, fade: 1 });
       d.middle = x + w / 2;
       return d;
@@ -168,7 +169,7 @@ function build(source) {
 
   // Seconds gained on an even pace, as a curve over the same course.
   const side = { r: times(Z, -1), u: Y };
-  W.curve = make({ ...side, tint: 'slate', gap: 0, min: 1.1 });
+  W.curve = make({ ...side, tint: 'mid', gap: 0, min: 1.1 });
   const points = [];
   for (let km = 0; km <= KM + .01; km += .35) {
     const k = Math.min(km, KM);
@@ -176,7 +177,7 @@ function build(source) {
   }
   W.curve.stroke(points).close();
   W.drops = SPLITS.map(([km]) => {
-    const d = make({ ...side, tint: 'slate' });
+    const d = make({ ...side, tint: 'mid' });
     line(d, [at(km), 0], [at(km), leadAt(km) * LEAD], .7, 9).close();
     d.km = km;
     return d;
@@ -186,7 +187,7 @@ function build(source) {
 
   // From the side, the whole course is an integral.
   W.integral = write('integral', 74, -width('integral', 74) / 2, 122, { ...side, o: [0, 0, -LENGTH / 2], gap: 26 });
-  W.total = write('total', 46, -width('total', 46) / 2, 44, { ...side, o: [0, 0, -LENGTH / 2], tint: 'clay', gap: 16 });
+  W.total = write('total', 46, -width('total', 46) / 2, 44, { ...side, o: [0, 0, -LENGTH / 2], tint: 'red', gap: 16 });
 
   // A sheet of exercise paper on the far side of the finish.
   const lean = .3, side2 = [-Math.sin(lean), 0, -Math.cos(lean)], tilt = [.12 * Math.cos(lean), .993, -.12 * Math.sin(lean)];
@@ -195,7 +196,7 @@ function build(source) {
   W.lineA = write('sheet1', 6.6, -56, 68.4, { ...paper, gap: 2.4 });
   W.lineB = write('sheet2', 6.6, -56, 57.4, { ...paper, gap: 2.4 });
   W.roots = write('roots', 7.6, -36, 28, { ...paper, gap: 2.8 });
-  W.ring = make({ ...paper, tint: 'clay' });
+  W.ring = make({ ...paper, tint: 'red' });
   const oval = [], k = 7.6 / 1000, box = [5230, 1180, 8560, 2400].map((v, i) => v * k + (i % 2 ? 28 : -36));
   const [cx, cy, rx, ry] = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2, (box[2] - box[0]) * .6, (box[3] - box[1]) * .78];
   for (let i = 0; i <= 46; i++) {
@@ -203,7 +204,7 @@ function build(source) {
     oval.push(cx + Math.cos(a) * rx * wobble, cy + Math.sin(a) * ry * wobble, .17);
   }
   W.ring.stroke(oval).close();
-  W.word = write('note', 6.2, cx + rx * .1, cy + ry * 1.32, { ...paper, tint: 'clay', gap: 2.2 });
+  W.word = write('note', 6.2, cx + rx * .1, cy + ry * 1.32, { ...paper, tint: 'red', gap: 2.2 });
 
   // All sixteen sizes of one bracket, from the same pen, as a corridor that
   // grows until it can hold the column at its far end.
@@ -211,13 +212,13 @@ function build(source) {
   W.brackets = [];
   for (let i = 0; i < 16; i++) {
     const o = add(D.at, [0, 0, -i * D.step]), gap = 9 + i * 1.15;
-    W.brackets.push([X, times(X, -1)].map(r => write('b' + i, D.em, -gap - .56 * D.em, 0, { o, r, tint: 'clay', fade: 2 })));
+    W.brackets.push([X, times(X, -1)].map(r => write('b' + i, D.em, -gap - .56 * D.em, 0, { o, r, tint: 'red', fade: 2 })));
   }
   const V = 25;
   W.vector = write('vector', V, -source.vector.w * V / 2000 + .8, -source.vector.h * V / 2000, { o: add(D.at, [0, 0, -15 * D.step]), gap: 7 });
 
   // The sapling that was brought home. It grows from the pot upward.
-  W.oak = write('oak', 38, -source.oak.w * .019, 0, { o: [0, 10, -2400], tint: 'sage', grow: true, min: .7 });
+  W.oak = write('oak', 38, -source.oak.w * .019, 0, { o: [0, 10, -2400], tint: 'soft', grow: true, min: .7 });
   W.all = all;
 
   // The paper everything is written on. One kilometre is one square on the
