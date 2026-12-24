@@ -2,7 +2,7 @@
 
 [![모눈종이에 1936 SKC Note Math로 쓴 문장 ‘모든 획은 원의 합이다’와 푸리에 급수](docs/assets/cover.png)](https://jiwonme.github.io/1936-skc-note-math/)
 
-**[소개 페이지에서 직접 써보기](https://jiwonme.github.io/1936-skc-note-math/)** · **[최신 TTF 다운로드](https://github.com/jiwonMe/1936-skc-note-math/releases/latest/download/1936SKCNoteMath-Regular.ttf)** · **[폰트와 예제 ZIP](https://github.com/jiwonMe/1936-skc-note-math/releases/latest/download/1936SKCNoteMath.zip)** · [릴리스 기록](https://github.com/jiwonMe/1936-skc-note-math/releases)
+**[소개 페이지에서 직접 써보기](https://jiwonme.github.io/1936-skc-note-math/)** · **[소개글](https://jiwonme.github.io/1936-skc-note-math/about.html)** · **[최신 TTF 다운로드](https://github.com/jiwonMe/1936-skc-note-math/releases/latest/download/1936SKCNoteMath-Regular.ttf)** · **[폰트와 예제 ZIP](https://github.com/jiwonMe/1936-skc-note-math/releases/latest/download/1936SKCNoteMath.zip)** · [릴리스 기록](https://github.com/jiwonMe/1936-skc-note-math/releases)
 
 한글 설명과 분수, 근호, 적분 기호가 한 사람이 쓴 풀이처럼 어울리도록 만든 손글씨 폰트입니다. 데스크톱에서는 TTF를 설치하고, Typst 웹에서는 프로젝트에 TTF를 올려 사용하세요.
 
@@ -223,10 +223,13 @@ for f in dist/*.pdf; do pdffonts "$f"; done   # Poppler로 대체 폰트 확인
 
 GitHub Pages는 `main` 브랜치의 [docs](docs/)를 게시합니다. 소개 페이지는 스크롤에 맞춰 획을 하나씩 그리고 그 사이로 카메라를 움직입니다. 그리는 코드는 [stage.js](docs/stage.js) 하나이며 외부 라이브러리를 쓰지 않습니다. 배경의 모눈종이도 같은 3차원 공간에 있고, 초점에서 멀어질수록 점점 흐려집니다. 동작 줄이기를 켜면 장면마다 완성된 그림 한 장을 보여 주고, 스크립트를 쓸 수 없으면 글과 [Typst 견본](specimens.typ)만 남습니다.
 
+[소개글](https://jiwonme.github.io/1936-skc-note-math/about.html)은 [article.md](article/article.md)와 [figures.typ](article/figures.typ)에서 만듭니다. 글을 고치면 `site/article.py`를 다시 실행합니다.
+
 획은 [strokes.py](site/strokes.py)가 [Typst로 조판한 글자](site/stage.typ)와 [선화](site/)를 중심선으로 바꿔 만듭니다. 나무 선화는 이미지 생성 도구로 그렸습니다. 본문 명조는 [고운바탕](https://github.com/yangheeryu/Gowun-Batang)(SIL OFL)에서 페이지에 쓰인 글자만 추린 것이라 글을 고치면 다시 만들어야 합니다.
 
 ```sh
 uv run site/strokes.py                        # docs/assets/strokes.json
+uv run site/article.py                        # docs/about.html (소개글)
 uv run site/serif.py GowunBatang-Regular.ttf  # docs/assets/serif.woff2
 uv run site/cover.py                          # docs/assets/cover.png, og.png (설치된 Chrome 필요)
 ```
