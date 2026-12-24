@@ -45,19 +45,3 @@ document.querySelector('#reset-text').addEventListener('click', () => {
 window.addEventListener('resize', layout);
 document.fonts.ready.then(layout);
 layout();
-
-const copy = document.querySelector('#copy-code');
-let timer;
-copy.addEventListener('click', async () => {
-  const code = document.querySelector('#usage');
-  const label = copy.querySelector('span');
-  try {
-    await navigator.clipboard.writeText(code.textContent);
-    label.textContent = '복사 완료';
-  } catch {
-    window.getSelection().selectAllChildren(code);
-    label.textContent = '직접 복사하세요';
-  }
-  clearTimeout(timer);
-  timer = setTimeout(() => label.textContent = '복사', 2200);
-});

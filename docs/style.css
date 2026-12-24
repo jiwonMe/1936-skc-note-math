@@ -1,8 +1,8 @@
 @font-face{font-family:'Note Serif';src:url(assets/serif.woff2) format('woff2');font-display:swap}
-:root{color-scheme:light;--paper:#fff;--raised:#fff;--sunk:#fff;--ink:#111111;--sub:#4a4a4a;--line:#11111126;--red:#ff3600;--mark:#ff360040;--grid:#6b6b6b30;--moon:block;--sun:none;--ease:cubic-bezier(.22,1,.36,1);
+:root{color-scheme:light;--paper:#fff;--raised:#fff;--sunk:#fff;--ink:#111111;--sub:#4a4a4a;--line:#11111126;--red:#ff3600;--code:#d42b00;--dim:#6b6b6b;--mark:#ff360040;--grid:#6b6b6b30;--moon:block;--sun:none;--ease:cubic-bezier(.22,1,.36,1);
   --serif:'Note Serif','Apple SD Gothic Neo',serif;--hand:'1936 SKC Note Math',sans-serif;--gutter:clamp(24px,7.4vw,128px);--low:clamp(40px,9vh,96px);--invert:0}
-:root[data-theme=dark]{color-scheme:dark;--paper:#0e0e0e;--raised:#191919;--sunk:#060606;--ink:#e8e8e8;--sub:#a3a3a3;--line:#e8e8e824;--red:#ff4416;--mark:#ff441659;--grid:#a0a0a01f;--moon:none;--sun:block;--invert:1}
-@media(prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;--paper:#0e0e0e;--raised:#191919;--sunk:#060606;--ink:#e8e8e8;--sub:#a3a3a3;--line:#e8e8e824;--red:#ff4416;--mark:#ff441659;--grid:#a0a0a01f;--moon:none;--sun:block;--invert:1}}
+:root[data-theme=dark]{color-scheme:dark;--paper:#0e0e0e;--raised:#191919;--sunk:#060606;--ink:#e8e8e8;--sub:#a3a3a3;--line:#e8e8e824;--red:#ff4416;--code:#ff5a30;--dim:#8f8f8f;--mark:#ff441659;--grid:#a0a0a01f;--moon:none;--sun:block;--invert:1}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;--paper:#0e0e0e;--raised:#191919;--sunk:#060606;--ink:#e8e8e8;--sub:#a3a3a3;--line:#e8e8e824;--red:#ff4416;--code:#ff5a30;--dim:#8f8f8f;--mark:#ff441659;--grid:#a0a0a01f;--moon:none;--sun:block;--invert:1}}
 *{box-sizing:border-box}
 body,h1,h2,p,ul,figure,pre{margin:0}
 body{background:var(--paper);color:var(--ink);font:17px/1.75 var(--serif);word-break:keep-all;overflow-wrap:break-word}
@@ -114,9 +114,18 @@ figcaption{margin-top:16px;color:var(--sub)}
 .papers{list-style:none;padding:0;margin-top:72px;border-top:1px solid var(--line)}
 .papers li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 32px;padding:16px 0;border-bottom:1px solid var(--line);font-size:clamp(19px,1.6vw,23px)}
 .papers span{color:var(--sub);font-size:16px;align-self:center}
-.code{position:relative;background:var(--sunk);border:1px solid var(--line);border-radius:4px}
-.code button{position:absolute;right:20px;top:16px;display:flex;align-items:center;gap:8px;font-size:15px;color:var(--sub)}.code button:hover{color:var(--ink)}.code .icon{width:16px;height:16px}
+.code{background:var(--sunk);border:1px solid var(--line);border-radius:4px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 32px;border-bottom:1px solid var(--line);font-size:16px}.bar[hidden]{display:none}
+[role=tablist]{display:flex;gap:28px}
+.bar button{height:56px;white-space:nowrap;color:var(--sub);transition:color .16s}.bar button:hover{color:var(--ink)}
+[role=tab][aria-selected=true]{color:var(--ink);box-shadow:inset 0 -2px var(--red)}
+.copy{display:flex;align-items:center;gap:8px;white-space:nowrap}.copy .icon{width:16px;height:16px}
+[id^=use-]>p{padding:24px 32px 0;color:var(--sub);font-size:16px}[id^=use-]>p code{font:.88em ui-monospace,Menlo,Consolas,monospace}
+[id^=use-]+[id^=use-]{border-top:1px solid var(--line)}[role=tabpanel]+[role=tabpanel]{border-top:0}
 pre{overflow:auto;padding:32px;font:15px/1.8 ui-monospace,Menlo,Consolas,monospace}
+.tabbed pre{padding-top:20px}pre:focus-visible{outline-offset:-2px}
+/* Commands in a deeper red that small letters can carry, the rest in greys. */
+pre .key{color:var(--code)}pre .name{color:var(--code)}pre .comment,pre .mark{color:var(--dim)}pre .text{font-weight:600}
 footer{margin-top:clamp(80px,13vh,144px);padding:32px var(--gutter) 56px;border-top:1px solid var(--line);color:var(--sub);font-size:15px;display:grid;gap:12px}
 footer p{max-width:58em}.sign{color:var(--ink)}.sign a:first-child{margin-right:16px}
 
@@ -132,7 +141,7 @@ footer p{max-width:58em}.sign{color:var(--ink)}.sign a:first-child{margin-right:
   .pair{grid-template-columns:1fr}.wide{padding-bottom:48px}
   .controls input{width:32vw}
   .caption a{margin-left:0;margin-right:12px}
-  pre{padding:56px 20px 24px;font-size:13px}
+  pre{padding:24px 20px;font-size:13px}.bar{padding:0 20px}[role=tab] span{display:none}[role=tablist]{gap:20px}[id^=use-]>p{padding:20px 20px 0;font-size:15px}
 }
 @media(max-width:760px) and (orientation:portrait){.filmed .foot{display:block}.filmed .foot .actions{margin-top:20px}}
 @media(max-height:480px){:root{--low:24px}.lead{font-size:16px}.button{height:40px;padding:0 18px}}

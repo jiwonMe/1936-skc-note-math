@@ -36,15 +36,15 @@
   <h2>MathJax 4</h2>
   <p>자동 조판을 끄고 <code>tex2mmlPromise()</code>의 결과를 문서에 넣습니다.</p>
   <div class="note" id="mj"></div>
-  <pre><code id="mj-source"></code></pre>
+  <pre><code id="mj-source" data-lang="html"></code></pre>
   <h2>KaTeX</h2>
   <p><code>output: 'mathml'</code>로 지정합니다. 이 예제에는 KaTeX의 HTML용 CSS가 필요하지 않습니다.</p>
   <div class="note" id="kt"></div>
-  <pre><code id="kt-source"></code></pre>
+  <pre><code id="kt-source" data-lang="html"></code></pre>
 </main>
 <footer>
-  <p><a href="https://github.com/jiwonMe/songijeong-math-font#mathjax와-katex">설정과 복사할 코드</a> <a href="https://github.com/jiwonMe/songijeong-math-font/blob/main/docs/web-math.html">전체 HTML 소스</a></p>
-  <p>제작자: 박지원(<a href="mailto:park@jiwon.me">park@jiwon.me</a>). 원작 KCC 손기정체 © 2022 한국저작권위원회. <a href="https://github.com/jiwonMe/songijeong-math-font/blob/main/NOTICE.md">출처와 이용 조건, 변경 내역</a></p>
+  <p><a href="https://github.com/jiwonMe/1936-skc-note-math#mathjax와-katex">설정과 복사할 코드</a> <a href="https://github.com/jiwonMe/1936-skc-note-math/blob/main/docs/web-math.html">전체 HTML 소스</a></p>
+  <p>제작자: 박지원(<a href="mailto:park@jiwon.me">park@jiwon.me</a>). 원작 KCC 손기정체 © 2022 한국저작권위원회. <a href="https://github.com/jiwonMe/1936-skc-note-math/blob/main/NOTICE.md">출처와 이용 조건, 변경 내역</a></p>
 </footer>
 <script>
   const tex = String.raw`\mathbf{F} = -\nabla V \quad \left|\Phi^+\right\rangle = \frac{\left|00\right\rangle + \left|11\right\rangle}{\sqrt{2}}`;
@@ -89,5 +89,6 @@ try {
     ].filter(Boolean).join('\n');
   }
 </script>
+<script src="code.js"></script>
 </body>
 </html>

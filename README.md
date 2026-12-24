@@ -1,8 +1,8 @@
 # 1936 SKC Note Math
 
-[![모눈종이에 1936 SKC Note Math로 쓴 문장 ‘모든 획은 원의 합이다’와 푸리에 급수](docs/assets/cover.png)](https://jiwonme.github.io/songijeong-math-font/)
+[![모눈종이에 1936 SKC Note Math로 쓴 문장 ‘모든 획은 원의 합이다’와 푸리에 급수](docs/assets/cover.png)](https://jiwonme.github.io/1936-skc-note-math/)
 
-**[소개 페이지에서 직접 써보기](https://jiwonme.github.io/songijeong-math-font/)** · **[최신 TTF 다운로드](https://github.com/jiwonMe/songijeong-math-font/releases/latest/download/1936SKCNoteMath-Regular.ttf)** · **[폰트와 예제 ZIP](https://github.com/jiwonMe/songijeong-math-font/releases/latest/download/1936SKCNoteMath.zip)** · [릴리스 기록](https://github.com/jiwonMe/songijeong-math-font/releases)
+**[소개 페이지에서 직접 써보기](https://jiwonme.github.io/1936-skc-note-math/)** · **[최신 TTF 다운로드](https://github.com/jiwonMe/1936-skc-note-math/releases/latest/download/1936SKCNoteMath-Regular.ttf)** · **[폰트와 예제 ZIP](https://github.com/jiwonMe/1936-skc-note-math/releases/latest/download/1936SKCNoteMath.zip)** · [릴리스 기록](https://github.com/jiwonMe/1936-skc-note-math/releases)
 
 한글 설명과 분수, 근호, 적분 기호가 한 사람이 쓴 풀이처럼 어울리도록 만든 손글씨 폰트입니다. 데스크톱에서는 TTF를 설치하고, Typst 웹에서는 프로젝트에 TTF를 올려 사용하세요.
 
@@ -30,7 +30,7 @@ Typst의 기본 수학 기호 290개 중 이 폰트로 쓸 수 있는 것이 164
 #text(number-width: "tabular")[1,111.5] // 표에서 숫자 폭 맞추기
 ```
 
-프락투어·산세리프·고정폭 수학 알파벳과 필기체 소문자는 아직 없습니다. Word, LaTeX, Windows 화면에서는 확인하지 못했습니다.
+프락투어·산세리프·고정폭 수학 알파벳과 필기체 소문자는 아직 없습니다. Word와 Windows 화면에서는 확인하지 못했습니다.
 
 ## v1.020 · 화학과 과학 수식
 
@@ -45,7 +45,7 @@ Typst의 기본 수학 기호 290개 중 이 폰트로 쓸 수 있는 것이 164
 | 물리학 | 특수상대론의 4원 속도와 4원 운동량 | [Carroll](https://arxiv.org/abs/gr-qc/9712019v1) (1.98)–(1.101) |
 | 천문학 | 광도 거리, 적색 편이, 거리 지수 | [Hogg](https://arxiv.org/abs/astro-ph/9905116v4) (20), (21), (25) |
 
-[웹 입력창](https://jiwonme.github.io/songijeong-math-font/#formula)에서 **화학식**을 선택하고 `CH4 + H2O <=> CO + 3H2` 또는 `SO4^2-`를 입력하세요. LaTeX 복사 결과는 mhchem의 `\ce{…}` 형식입니다. 이 모드는 KaTeX 0.19.1과 mhchem을 사용합니다. [MIT](docs/vendor/katex/LICENSE) · [Apache 2.0](docs/vendor/katex/contrib/LICENSE-2.0.txt)
+[웹 입력창](https://jiwonme.github.io/1936-skc-note-math/#formula)에서 **화학식**을 선택하고 `CH4 + H2O <=> CO + 3H2` 또는 `SO4^2-`를 입력하세요. LaTeX 복사 결과는 mhchem의 `\ce{…}` 형식입니다. 이 모드는 KaTeX 0.19.1과 mhchem을 사용합니다. [MIT](docs/vendor/katex/LICENSE) · [Apache 2.0](docs/vendor/katex/contrib/LICENSE-2.0.txt)
 
 Typst에서는 [chem.typ](chem.typ)를 같은 폴더에 두고 분자나 이온 하나씩 입력합니다. 원자 수는 숫자, 전하는 `charge`, 상태는 `phase`로 구분합니다. 아래 함수는 조판용이며 반응식의 계수를 자동으로 맞추지는 않습니다.
 
@@ -61,7 +61,7 @@ $ chem("NH4", charge: "+") quad chem("SO4", charge: "2-") quad chem("NaCl", phas
 
 1936은 손기정 선수가 베를린 올림픽 마라톤에서 금메달을 딴 해입니다. 이를 기념해 서체 이름을 **1936 SKC Note Math**로 바꿨습니다. 글리프와 수식 조판은 v1.018과 같습니다.
 
-기존 문서에서는 새 폰트를 설치한 뒤 Typst와 CSS의 폰트 이름을 `Songijeong Note Math`에서 `1936 SKC Note Math`로 바꾸세요. 이전 폰트는 [v1.018](https://github.com/jiwonMe/songijeong-math-font/releases/tag/v1.018)에서 받을 수 있습니다.
+기존 문서에서는 새 폰트를 설치한 뒤 Typst와 CSS의 폰트 이름을 `Songijeong Note Math`에서 `1936 SKC Note Math`로 바꾸세요. 이전 폰트는 [v1.018](https://github.com/jiwonMe/1936-skc-note-math/releases/tag/v1.018)에서 받을 수 있습니다.
 
 ## 양자역학
 
@@ -79,7 +79,7 @@ $ bra(psi) quad ket(phi) quad inner(phi,psi) $
 $ element(psi,H,psi) quad outer(0,1) quad ket(↑) ⊗ ket(↓) $
 ```
 
-[웹 입력창](https://jiwonme.github.io/songijeong-math-font/#formula)에서는 `\bra{a}`, `\ket{b}`, `\braket{a|H|b}`를 사용하세요.
+[웹 입력창](https://jiwonme.github.io/1936-skc-note-math/#formula)에서는 `\bra{a}`, `\ket{b}`, `\braket{a|H|b}`를 사용하세요.
 
 ## 서체와 검수지
 
@@ -101,13 +101,31 @@ $ x = (-b plus.minus sqrt(b^2-4a c))/(2a) $
 
 설치 없이 프로젝트 루트에서 `typst compile --font-path dist example.typ dist/example.pdf`를 실행할 수 있다. 벡터 위의 화살표는 `arrow(a)`를 쓴다. `vec(a)`는 열벡터다.
 
+## LaTeX
+
+폰트 파일을 `.tex` 파일과 같은 폴더에 두고 XeLaTeX이나 LuaLaTeX으로 컴파일하세요. pdfLaTeX에서는 쓸 수 없습니다. TeX Live 2026의 두 엔진에서 확인했습니다.
+
+```latex
+\documentclass{article}
+\usepackage{unicode-math}
+\setmainfont{1936SKCNoteMath-Regular.ttf}
+\setmathfont{1936SKCNoteMath-Regular.ttf}
+
+\begin{document}
+이차방정식의 근의 공식
+\[ x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a} \]
+\end{document}
+```
+
+수식의 굵은 글씨는 `\mathbf{F}` 대신 `\symbf{F}`로 씁니다.
+
 ## MathJax와 KaTeX
 
-[두 엔진으로 조판한 수식과 복사 가능한 HTML 예제](https://jiwonme.github.io/songijeong-math-font/web-math.html) · [웹폰트 다운로드](https://jiwonme.github.io/songijeong-math-font/assets/note.woff2)
+[두 엔진으로 조판한 수식과 복사 가능한 HTML 예제](https://jiwonme.github.io/1936-skc-note-math/web-math.html) · [웹폰트 다운로드](https://jiwonme.github.io/1936-skc-note-math/assets/note.woff2)
 
 **LaTeX를 MathML로 변환하고 브라우저에서 손글씨로 조판합니다.** MathJax의 CHTML·SVG나 KaTeX의 기본 HTML에 `font-family`만 덮어쓰는 방식이 아닙니다. 브라우저의 MathML 지원에 따라 간격과 괄호 높이가 Typst와 다를 수 있습니다.
 
-[note.woff2](https://jiwonme.github.io/songijeong-math-font/assets/note.woff2), [note-math.css](https://jiwonme.github.io/songijeong-math-font/assets/note-math.css), [note-math.js](https://jiwonme.github.io/songijeong-math-font/assets/note-math.js)를 HTML 파일과 같은 폴더에 두세요. 아래 공통 설정에 **둘 중 한 엔진**의 코드를 이어 붙이면 됩니다. CDN 스크립트에는 인터넷 연결이 필요합니다. 로컬에서는 해당 폴더에서 `python3 -m http.server 8000`을 실행하고 `http://localhost:8000/`으로 접속하세요.
+[note.woff2](https://jiwonme.github.io/1936-skc-note-math/assets/note.woff2), [note-math.css](https://jiwonme.github.io/1936-skc-note-math/assets/note-math.css), [note-math.js](https://jiwonme.github.io/1936-skc-note-math/assets/note-math.js)를 HTML 파일과 같은 폴더에 두세요. 파일을 받지 않으려면 CSS와 스크립트 주소를 `https://cdn.jsdelivr.net/gh/jiwonMe/1936-skc-note-math@v1.025/docs/assets/`로 시작하게 바꾸면 됩니다. 아래 공통 설정에 **둘 중 한 엔진**의 코드를 이어 붙이면 됩니다. CDN 스크립트에는 인터넷 연결이 필요합니다. 로컬에서는 해당 폴더에서 `python3 -m http.server 8000`을 실행하고 `http://localhost:8000/`으로 접속하세요.
 
 ```html
 <!doctype html>
